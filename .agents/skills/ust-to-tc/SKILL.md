@@ -7,6 +7,9 @@ description: Použij vždy, když uživatel zadá User Story, požadavek nebo za
 
 Tento skill definuje standardizovaný 4krokový postup, kterým agent přetváří zadání User Story na strukturované, kvalitní manuální test casy, a ověřuje jejich kompletnost pomocí automatického skriptu „Definice hotovo“.
 
+> **Zlaté pravidlo: Zdrojem pravdy je zadání, ne chování aplikace.**  
+> Manuální test casy (kroky i očekávané výsledky) se vždy navrhují výhradně podle zadané User Story a akceptačních kritérií – nikdy se nepřizpůsobují tomu, co aplikace aktuálně (ne)implementuje nebo jak se chybně chová. Pokud aplikace požadavek nesplňuje, test case musí zůstat věrný zadání, aby v následné automatizaci vadu spolehlivě odhalil.
+
 ---
 
 ## Přehled fází pracovního postupu

@@ -7,6 +7,9 @@ description: Použij vždy, když uživatel chce zobrazit přehled pokrytí, neb
 
 Tento skill slouží k opakovatelnému mapování a vyhodnocování pokrytí všech byznysových požadavků (User Stories) manuálními test casy a automatizovanými testy (Playwright + pytest).
 
+> **Zlaté pravidlo: Zdrojem pravdy je zadání, ne chování aplikace.**  
+> Pokrytí se vždy vyhodnocuje proti požadavkům a akceptačním kritériím ze zadání, nikoli proti tomu, co aplikace aktuálně umí. Automatizovaný test, který pouze obchází chybějící funkcionalitu nebo neověřuje chování uvedené ve svém názvu a zadání, nelze považovat za skutečné pokrytí.
+
 ---
 
 ## 1. Co skill dělá

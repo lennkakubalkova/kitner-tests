@@ -1,4 +1,4 @@
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 from config.config import Config
 from pages.base_page import BasePage
 
@@ -11,6 +11,11 @@ class CoursesPage(BasePage):
         super().__init__(page)
         self.courses_section = page.locator('div[data-test="courses_section"], div[data-testid="courses_section"]')
         self.courses_title = page.locator('h1[data-test="courses_title"], h1[data-testid="courses_title"]')
+
+        # Search and capacity filter controls (US03 / US-11)
+        self.search_input = page.locator('input[data-test="course_search_input"], input[data-testid="course_search_input"]')
+        self.capacity_filter_input = page.locator('input[data-test="course_capacity_filter_input"], input[data-testid="course_capacity_filter_input"]')
+        self.empty_results_message = page.locator('[data-test="courses_empty_state"], [data-testid="courses_empty_state"]')
         
         # Lector action buttons
         self.add_course_button = page.locator('button[data-test="registration_link"]:has-text("Přidat kurz")')
@@ -67,10 +72,24 @@ class CoursesPage(BasePage):
         except Exception:
             self.page.wait_for_load_state("networkidle")
 
-    def create_iteration(self, start_date: str, end_date: str, day_index: int = 1, time_str: str = "18:00", location: str = "Online MS Teams"):
-        """Opens modal and creates a new course iteration (term) for the first course (US-15 / US05)."""
-        self.add_iteration_buttons.first.wait_for(state="visible", timeout=Config.DEFAULT_TIMEOUT)
-        self.add_iteration_buttons.first.click()
+    def create_iteration(
+        self,
+        start_date: str,
+        end_date: str,
+        day_index: int = 1,
+        time_str: str = "18:00",
+        location: str = "Online MS Teams",
+        course_id: int | None = None,
+    ):
+        """Opens form and creates a new course iteration (term) for a course (US-15 / US05)."""
+        if course_id is not None:
+            trigger = self.page.locator(
+                f'div[data-test="course_{course_id}"] button[data-test="registration_link"]:has-text("Přidat iteraci")'
+            )
+        else:
+            trigger = self.add_iteration_buttons.first
+        trigger.wait_for(state="visible", timeout=Config.DEFAULT_TIMEOUT)
+        trigger.click()
         self.iteration_modal_container.wait_for(state="visible", timeout=Config.DEFAULT_TIMEOUT)
         self.iteration_start_input.fill(start_date)
         self.iteration_end_input.fill(end_date)
@@ -83,22 +102,20 @@ class CoursesPage(BasePage):
         except Exception:
             self.page.wait_for_load_state("networkidle")
 
+    def open_create_iteration_page(self, course_id: int):
+        """Navigates directly to /courses/{course_id}/create-iteration to verify access control."""
+        self.page.goto(f"{self.BASE_URL}/courses/{course_id}/create-iteration")
+        self.page.wait_for_load_state("networkidle")
+        return self
+
     def get_all_course_names(self) -> list[str]:
-        """Returns all visible course names on the page efficiently in one call."""
+        """Returns all visible course names currently rendered on the page."""
         self.course_names.first.wait_for(state="visible", timeout=Config.DEFAULT_TIMEOUT)
         return [name.strip() for name in self.course_names.all_inner_texts() if name.strip()]
 
-    def search_courses(self, keyword: str) -> list[str]:
-        """Filters/searches loaded courses matching the given keyword (US-11 / US03)."""
-        names = self.get_all_course_names()
-        return [name for name in names if keyword.lower() in name.lower()]
-
-    def filter_courses_by_capacity(self, min_capacity: int) -> list[dict]:
-        """Filters courses having at least min_capacity (US-11 / US03).
-        Extracts cards and capacities in a single browser evaluation to avoid thousands of IPC round-trips.
-        """
-        self.course_cards.first.wait_for(state="visible", timeout=Config.DEFAULT_TIMEOUT)
-        items = self.page.evaluate('''
+    def get_displayed_courses_with_capacity(self) -> list[dict]:
+        """Reads all course cards currently rendered in the DOM without any Python-side filtering."""
+        return self.page.evaluate('''
             () => {
                 const cards = document.querySelectorAll('div[data-test^="course_"], div[data-testid^="course_"]');
                 const list = [];
@@ -119,4 +136,17 @@ class CoursesPage(BasePage):
                 return list;
             }
         ''')
-        return [c for c in items if c["capacity"] >= min_capacity]
+
+    def search_courses(self, keyword: str) -> list[str]:
+        """Types keyword into the UI search input and returns course names actually displayed by the app (US-11 / US03)."""
+        expect(self.search_input).to_be_visible()
+        self.search_input.fill(keyword)
+        self.page.wait_for_load_state("networkidle")
+        return [name.strip() for name in self.course_names.all_inner_texts() if name.strip()]
+
+    def filter_courses_by_capacity(self, min_capacity: int) -> list[dict]:
+        """Enters min_capacity into the UI capacity filter input and returns courses actually displayed by the app (US-11 / US03)."""
+        expect(self.capacity_filter_input).to_be_visible()
+        self.capacity_filter_input.fill(str(min_capacity))
+        self.page.wait_for_load_state("networkidle")
+        return self.get_displayed_courses_with_capacity()

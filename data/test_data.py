@@ -8,6 +8,7 @@ class ErrorMessages:
     INVALID_CREDENTIALS = "These credentials do not match our records."
     USER_NOT_FOUND = "We can't find a user with that email address."
     RATE_LIMIT_WAIT = "Please wait before retrying."
+    INVALID_PHONE = "Telefonní číslo musí obsahovat alespoň 9 číslic"
 
 
 class StatusMessages:
@@ -47,6 +48,59 @@ class MyCoursesData:
     """Test data and expectations for US-13 My Courses module."""
     EXPECTED_TITLE = "Mé zapsané kurzy"
     URL_PATH = "/my-courses"
+
+
+class CourseFilterData:
+    """Test data for US03 (US-11) course catalog search and capacity filtering."""
+    SEARCH_KEYWORD = "GIT"
+    NONEXISTENT_KEYWORD = "NeexistujiciKurzXYZ999"
+    MIN_CAPACITY = 10
+
+
+class CourseEnrollmentData:
+    """Test data for US04 (US-12) course iteration enrollment."""
+    TARGET_COURSE_ID = 1
+    INVALID_PHONE = "123abc"
+    EMPTY_PHONE = ""
+    SUCCESS_API_MESSAGE = "Successfully enrolled"
+    SUCCESS_ALERT_TEXT = "proběhla úspěšná registrace"
+
+
+class CourseIterationData:
+    """Test data for US05 (US-15) course iteration creation by lector."""
+    TARGET_COURSE_ID = 1
+    START_DATE = "2026-12-01"
+    END_DATE = "2026-12-15"
+    DAY_INDEX = 1
+    DAY_NAME = "Pondělí"
+    TIME_STR = "18:00"
+    LOCATION = "Online MS Teams"
+
+
+class ResetPasswordData:
+    """Test data for US-06 password reset with token."""
+    SAMPLE_TOKEN = "neplatny-token-123"
+    SAMPLE_EMAIL = "lector@lector.com"
+    NEW_PASSWORD = "NewValidPassword123!"
+    MISMATCHED_PASSWORD = "DifferentPassword999!"
+    EXPECTED_HEADING = "Zadejte své nové heslo"
+    INVALID_TOKEN_ERROR = "This password reset token is invalid."
+
+
+class EmailVerificationData:
+    """Test data for US-07 and US-08 email verification endpoints and UI."""
+    INVALID_USER_ID = 1
+    INVALID_HASH = "tampered-invalid-hash"
+    VERIFIED_QUERY_PARAM = "verified=1"
+    RESEND_ENDPOINT = "/email/verification-notification"
+    EXPECTED_RESEND_STATUS = "verification-link-sent"
+
+
+class HomeWelcomeData:
+    """Test data for US-17 personalized user welcome on /home."""
+    WELCOME_PREFIX = "Vítej uživateli"
+
+
 
 
 

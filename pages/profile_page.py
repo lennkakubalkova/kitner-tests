@@ -1,8 +1,8 @@
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 from pages.base_page import BasePage
 
 class ProfilePage(BasePage):
-    """Page Object for User Profile page (/profile) - US-18."""
+    """Page Object for User Profile page (/profile) - US-18, US-08."""
 
     URL = f"{BasePage.BASE_URL}/profile"
 
@@ -14,6 +14,17 @@ class ProfilePage(BasePage):
         self.ico_input = page.locator('input[data-test="profile_ico_input"]')
         self.phone_input = page.locator('input[data-test="profile_phone_input"]')
         self.save_button = page.locator('form[data-test="profile_form"] button[data-test="registration_link"]:has-text("Uložit")')
+        self.resend_verification_button = page.locator(
+            'button[data-test="resend_verification_button"], button[data-testid="resend_verification_button"]'
+        )
+        self.verification_status_message = page.locator(
+            '[data-test="verification_status"], [data-testid="verification_status"]'
+        )
+
+    def click_resend_verification(self):
+        """Clicks the resend verification email button in the profile UI (US-08)."""
+        expect(self.resend_verification_button).to_be_visible()
+        self.resend_verification_button.click()
 
     def open(self):
         """Navigate to profile page."""

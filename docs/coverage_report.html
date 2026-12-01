@@ -50,8 +50,8 @@
         }
         .progress-bar {
             height: 100%;
-            background: #f59e0b;
-            width: 78.94736842105263%;
+            background: #10b981;
+            width: 100.0%;
             transition: width 0.3s ease;
         }
         .table-card {
@@ -138,30 +138,30 @@
     <div class="container">
         <div class="header">
             <h1>Matice pokrytí User Stories automatizovanými testy</h1>
-            <p>Projekt: <strong>Kitner Testování (Demo Login)</strong> | Vygenerováno: <strong>26.11.2026 v 23:43:56</strong></p>
+            <p>Projekt: <strong>Kitner Testování (Demo Login)</strong> | Vygenerováno: <strong>02.12.2026 v 00:22:40</strong></p>
         </div>
 
         <div class="kpi-grid">
             <div class="kpi-card">
                 <div class="kpi-label">Celkové pokrytí US</div>
-                <div class="kpi-value">78.9 %</div>
+                <div class="kpi-value">100.0 %</div>
                 <div class="progress-bar-container">
                     <div class="progress-bar"></div>
                 </div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Pokryté User Stories</div>
-                <div class="kpi-value">15 / 19</div>
-                <div class="text-sm text-muted" style="margin-top: 6px;">4 zbývá pokrýt</div>
+                <div class="kpi-value">19 / 19</div>
+                <div class="text-sm text-muted" style="margin-top: 6px;">0 zbývá pokrýt</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Celkem automatizovaných testů</div>
-                <div class="kpi-value text-primary">55</div>
+                <div class="kpi-value text-primary">66</div>
                 <div class="text-sm text-muted" style="margin-top: 6px;">Spouštěno přes pytest</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Zpracované manuální TC</div>
-                <div class="kpi-value">19</div>
+                <div class="kpi-value">30</div>
                 <div class="text-sm text-muted" style="margin-top: 6px;">V adresáři docs/testcases/</div>
             </div>
         </div>
@@ -253,10 +253,10 @@
                 <div class="text-sm text-muted">Jako uživatel s platným resetovacím tokenem chci nastavit nové heslo na stránce /password-reset/:token, abych mohl obnovit přístup k účtu.</div>
             </td>
             <td><span class="module-tag">Modul 1: Autentizace</span></td>
-            <td class="text-center font-bold">0</td>
-            <td class="text-center font-bold text-primary">0</td>
-            <td><span class="badge badge-danger">🔴 NEPOKRYTO</span></td>
-            <td><span class="text-muted">Žádný automatizovaný test</span></td>
+            <td class="text-center font-bold">4</td>
+            <td class="text-center font-bold text-primary">4</td>
+            <td><span class="badge badge-success">🟢 POKRYTO</span></td>
+            <td><details><summary>Zobrazit testy (4)</summary><ul class="test-list"><li><code>test_reset_password.py::test_reset_password_form_displays_required_fields</code></li><li><code>test_reset_password.py::test_reset_password_empty_form_validation</code></li><li><code>test_reset_password.py::test_reset_password_mismatch_validation</code></li><li><code>test_reset_password.py::test_reset_password_invalid_token_shows_error_in_ui</code></li></ul></details></td>
         </tr>
         
         <tr>
@@ -266,10 +266,10 @@
                 <div class="text-sm text-muted">Jako registrovaný uživatel chci ověřit svou e-mailovou adresu kliknutím na odkaz /verify-email/{id}/{hash}, abych plně aktivoval svůj účet.</div>
             </td>
             <td><span class="module-tag">Modul 1: Autentizace</span></td>
-            <td class="text-center font-bold">0</td>
-            <td class="text-center font-bold text-primary">0</td>
-            <td><span class="badge badge-danger">🔴 NEPOKRYTO</span></td>
-            <td><span class="text-muted">Žádný automatizovaný test</span></td>
+            <td class="text-center font-bold">2</td>
+            <td class="text-center font-bold text-primary">2</td>
+            <td><span class="badge badge-success">🟢 POKRYTO</span></td>
+            <td><details><summary>Zobrazit testy (2)</summary><ul class="test-list"><li><code>test_email_verification.py::test_guest_cannot_verify_email_without_authentication</code></li><li><code>test_email_verification.py::test_authenticated_user_invalid_verification_signature_rejected</code></li></ul></details></td>
         </tr>
         
         <tr>
@@ -279,10 +279,10 @@
                 <div class="text-sm text-muted">Jako přihlášený uživatel s neověřeným účtem chci mít možnost nechat si znovu zaslat ověřovací odkaz, pokud předchozí nedorazil.</div>
             </td>
             <td><span class="module-tag">Modul 1: Autentizace</span></td>
-            <td class="text-center font-bold">0</td>
-            <td class="text-center font-bold text-primary">0</td>
-            <td><span class="badge badge-danger">🔴 NEPOKRYTO</span></td>
-            <td><span class="text-muted">Žádný automatizovaný test</span></td>
+            <td class="text-center font-bold">2</td>
+            <td class="text-center font-bold text-primary">2</td>
+            <td><span class="badge badge-success">🟢 POKRYTO</span></td>
+            <td><details><summary>Zobrazit testy (2)</summary><ul class="test-list"><li><code>test_resend_verification.py::test_unverified_user_can_request_resend_verification_in_ui</code></li><li><code>test_resend_verification.py::test_guest_cannot_trigger_resend_verification_notification</code></li></ul></details></td>
         </tr>
         
         <tr>
@@ -396,10 +396,10 @@
                 <div class="text-sm text-muted">Jako nově registrovaný uživatel chci po prvním přihlášení vidět uvítací hlášku se svým jménem pro potvrzení identity.</div>
             </td>
             <td><span class="module-tag">Modul 5: Uživatelská zóna</span></td>
-            <td class="text-center font-bold">0</td>
-            <td class="text-center font-bold text-primary">0</td>
-            <td><span class="badge badge-danger">🔴 NEPOKRYTO</span></td>
-            <td><span class="text-muted">Žádný automatizovaný test</span></td>
+            <td class="text-center font-bold">3</td>
+            <td class="text-center font-bold text-primary">3</td>
+            <td><span class="badge badge-success">🟢 POKRYTO</span></td>
+            <td><details><summary>Zobrazit testy (3)</summary><ul class="test-list"><li><code>test_home_welcome.py::test_new_user_sees_personalized_welcome_after_registration</code></li><li><code>test_home_welcome.py::test_authenticated_user_returns_to_home_welcome_via_navigation</code></li><li><code>test_home_welcome.py::test_guest_cannot_see_personalized_welcome_on_home</code></li></ul></details></td>
         </tr>
         
         <tr>

@@ -13,7 +13,10 @@ description: Použij vždy, když vytváříš nebo upravuješ automatizované t
 
 ## 2. Co dělat, když prvek nemá data-test atribut (STOP pravidlo)
 * **Nikdy neimprovizuj** a nepoužívej náhradní nestabilní selektory.
-* Okamžitě **zastav práci** na daném kroku a **nahlás uživateli**, že prvek postrádá `data-test` atribut.
-* Do hlášení uveď:
-  1. O jakou stránku a prvek se jedná (název komponenty).
-  2. Navrhovaný název atributu (např. `Doplňte do HTML atribut: data-test="order_submit_btn"`).
+* **Rozlišuj dva případy (Zdrojem pravdy je zadání, ne chování aplikace):**
+  1. **Prvek v aplikaci existuje, ale chybí mu `data-test` / `data-testid`:** Okamžitě **zastav práci** na daném kroku a **nahlás uživateli**, že prvek postrádá `data-test` atribut.
+     Do hlášení uveď:
+     * O jakou stránku a prvek se jedná (název komponenty).
+     * Navrhovaný název atributu (např. `Doplňte do HTML atribut: data-test="order_submit_btn"`).
+  2. **Prvek / funkce vyžadovaná zadáním v aplikaci vůbec neexistuje (rozpor aplikace se specifikací):** Nikdy funkcionalitu neobcházej lokální logikou v Pythonu ani neoslabuj test. Použij v Page Objectu korektní `data-test` lokátor odpovídající zadání a konvenci projektu, nech test deterministicky selhat na absenci prvku v aplikaci a předej jej do skillu **`bug-report`**.
+

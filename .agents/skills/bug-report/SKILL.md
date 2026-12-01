@@ -7,6 +7,9 @@ description: Použij vždy, když uživatel chce spustit testy a reportovat chyb
 
 Tento skill slouží k automatizovanému spouštění testů, detekci a analýze chyb, shromažďování průkazných materiálů (screenshoty, traces) a generování strukturovaného HTML reportu vad.
 
+> **Zlaté pravidlo: Zdrojem pravdy je zadání, ne chování aplikace.**  
+> Očekávaný výsledek v reportu vad vždy vychází ze schváleného zadání (User Story a manuálních test casů). Pokud automatizovaný test selže, protože aplikace požadované chování neimplementuje nebo jej implementuje chybně, jedná se o legitimní vadu aplikace k reportování – nikoli o důvod upravovat či oslabovat test podle aktuálního chování aplikace.
+
 ---
 
 ## 1. Co skill dělá
@@ -91,11 +94,12 @@ Každá zjištěná vada v reportu obsahuje:
 ## 5. Vynucení Definice hotovo (Stop Hook)
 
 Systém využívá životní cyklus agenta a hook události `Stop` definovaný v `.agents/hooks.json`.
-Hook spouští validační skript `.agents/skills/bug-report/scripts/verify_bug_report_dod.py`, který **nepustí agenta skončit (`decision: "continue"`)**, dokud nejsou stoprocentně splněny všechny 3 podmínky:
+Hook spouští validační skript `.agents/skills/bug-report/scripts/verify_bug_report_dod.py`, který **nepustí agenta skončit (`decision: "continue"`)**, dokud nejsou stoprocentně splněny všechny 4 podmínky:
 
-1. **Existuje HTML přehled:** Soubor `docs/bug_report.html` musí existovat a obsahovat vygenerovaný report.
-2. **Report pro každý padající test:** Pro každý test, který v běhu selhal (zaznamenaný v JUnit XML), musí existovat odpovídající záznam (karta vady) v HTML reportu.
-3. **Všechna povinná pole v každém reportu:** Každý záznam vady musí obsahovat:
+1. **Existuje HTML přehled:** Soubor `docs/bug_report.html` musí existovat a obsahovat validní vygenerovaný report.
+2. **Existují platné výsledky posledního běhu testů:** V `reports/junit_temp_report.xml` (nebo `reports/junit_report.xml`) musí existovat platný, neprázdný JUnit XML report s alespoň jedním spuštěným testem a HTML report nesmí být vůči němu zastaralý.
+3. **Report pro každý padající test:** Pro každý test, který v posledním běhu selhal (zaznamenaný v JUnit XML), musí existovat odpovídající záznam (karta vady) v HTML reportu.
+4. **Všechna povinná pole v každém reportu:** Každý záznam vady musí obsahovat:
    * Kroky k reprodukci (číslovaný seznam kroků),
    * Očekávaný výsledek,
    * Skutečný výsledek (chybová zpráva / aserce),

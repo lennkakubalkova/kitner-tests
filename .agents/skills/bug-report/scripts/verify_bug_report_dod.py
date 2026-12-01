@@ -112,40 +112,76 @@ def is_skill_active_in_session(hook_input: dict, project_root: str) -> bool:
     return False
 
 
-def get_failing_tests_from_junit(project_root: str) -> tuple[list[dict], float | None]:
-    """Získá seznam padajících testů z posledního JUnit XML reportu a jeho timestamp."""
+def load_last_test_run_results(project_root: str) -> dict:
+    """
+    Načte výsledky posledního běhu testů z nejnovějšího JUnit XML reportu.
+    Rozlišuje chybějící soubor, poškozené XML, prázdný běh (0 testů) a platné výsledky.
+    """
     junit_candidates = [
         os.path.join(project_root, "reports", "junit_temp_report.xml"),
         os.path.join(project_root, "reports", "junit_report.xml"),
     ]
 
-    for jpath in junit_candidates:
-        if os.path.exists(jpath):
-            try:
-                mtime = os.path.getmtime(jpath)
-                tree = ET.parse(jpath)
-                root = tree.getroot()
-                suites = root.findall(".//testsuite") if root.tag != "testsuite" else [root]
-                failing = []
-                for suite in suites:
-                    for tc in suite.findall("testcase"):
-                        fail = tc.find("failure")
-                        err = tc.find("error")
-                        if fail is not None or err is not None:
-                            name = tc.attrib.get("name", "")
-                            classname = tc.attrib.get("classname", "")
-                            clean_name = name.split("[")[0]
-                            failing.append({
-                                "name": name,
-                                "clean_name": clean_name,
-                                "classname": classname,
-                                "message": (fail if fail is not None else err).attrib.get("message", "")
-                            })
-                return failing, mtime
-            except Exception:
-                pass
+    existing = [p for p in junit_candidates if os.path.exists(p)]
+    if not existing:
+        return {
+            "found": False,
+            "valid": False,
+            "path": None,
+            "mtime": None,
+            "total_tests": 0,
+            "failing_tests": [],
+            "error": None,
+        }
 
-    return [], None
+    # Vybere nejnovější existující JUnit XML soubor
+    existing.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+    jpath = existing[0]
+    rel_path = os.path.relpath(jpath, project_root)
+
+    try:
+        mtime = os.path.getmtime(jpath)
+        tree = ET.parse(jpath)
+        root = tree.getroot()
+        suites = root.findall(".//testsuite") if root.tag != "testsuite" else [root]
+
+        total_tests = 0
+        failing = []
+        for suite in suites:
+            for tc in suite.findall("testcase"):
+                total_tests += 1
+                fail = tc.find("failure")
+                err = tc.find("error")
+                if fail is not None or err is not None:
+                    name = tc.attrib.get("name", "")
+                    classname = tc.attrib.get("classname", "")
+                    clean_name = name.split("[")[0]
+                    failing.append({
+                        "name": name,
+                        "clean_name": clean_name,
+                        "classname": classname,
+                        "message": (fail if fail is not None else err).attrib.get("message", "")
+                    })
+
+        return {
+            "found": True,
+            "valid": True,
+            "path": rel_path,
+            "mtime": mtime,
+            "total_tests": total_tests,
+            "failing_tests": failing,
+            "error": None,
+        }
+    except Exception as e:
+        return {
+            "found": True,
+            "valid": False,
+            "path": rel_path,
+            "mtime": None,
+            "total_tests": 0,
+            "failing_tests": [],
+            "error": str(e),
+        }
 
 
 def validate_defect_card_content(card_html: str, html_dir: str) -> list[str]:
@@ -262,8 +298,27 @@ def verify_definition_of_done(project_root: str) -> tuple[bool, list[str]]:
     if not has_env:
         issues.append("V HTML přehledu chybí specifikace testovacího prostředí (URL, OS, prohlížeč).")
 
-    # 4. Kontrola padajících testů vůči obsahu reportu
-    failing_tests, junit_mtime = get_failing_tests_from_junit(project_root)
+    # 4. Kontrola existence a validity výsledků posledního běhu testů (JUnit XML)
+    junit_info = load_last_test_run_results(project_root)
+    failing_tests = junit_info["failing_tests"]
+    junit_mtime = junit_info["mtime"]
+
+    if not junit_info["found"]:
+        issues.append(
+            "Chybí výsledky posledního běhu testů (nenalezen JUnit XML report v "
+            "'reports/junit_temp_report.xml' ani 'reports/junit_report.xml'). "
+            "Spusťte 'python .agents/skills/bug-report/scripts/generate_bug_report.py' pro provedení běhu testů."
+        )
+    elif not junit_info["valid"]:
+        issues.append(
+            f"Výsledky posledního běhu testů v '{junit_info['path']}' nelze načíst "
+            f"({junit_info['error']}). Spusťte generování reportu znovu."
+        )
+    elif junit_info["total_tests"] == 0:
+        issues.append(
+            f"Výsledky posledního běhu testů v '{junit_info['path']}' neobsahují žádné spuštěné testy (0 testcase). "
+            "Spusťte testy a vygenerujte report znovu."
+        )
 
     # Kontrola aktuálnosti: pokud JUnit běžel podstatně později než HTML report
     if junit_mtime and (junit_mtime - html_mtime) > 10.0:
@@ -282,6 +337,11 @@ def verify_definition_of_done(project_root: str) -> tuple[bool, list[str]]:
                     break
             if not test_found:
                 issues.append(f"Pro padající test '{ft['name']}' chybí karta vady v HTML přehledu.")
+    elif junit_info["valid"] and junit_info["total_tests"] > 0 and cards:
+        issues.append(
+            "Poslední běh testů skončil bez selhání (0 vad), ale 'docs/bug_report.html' stále obsahuje "
+            "zastaralé karty vad. Přegenerujte report."
+        )
 
     # 5. Kontrola obsahu každého reportu (povinná pole)
     if cards:
@@ -300,6 +360,8 @@ def verify_definition_of_done(project_root: str) -> tuple[bool, list[str]]:
         is_success = "success-banner" in html_content or "Všechny automatizované testy proběhly bez chyb" in html_content
         if not is_success and failing_tests:
             issues.append("V HTML přehledu chybí záznamy zjištěných vad pro padající testy.")
+        elif not is_success and junit_info["valid"] and junit_info["total_tests"] > 0:
+            issues.append("V HTML přehledu chybí potvrzení bezchybného běhu (0 vad).")
 
     is_valid = len(issues) == 0
     return is_valid, issues

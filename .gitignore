@@ -13,5 +13,9 @@ reports/
 # Application source code
 app_src/
 
+# Ephemeral skill runtime markers
+.agents/skills/bug-report/.last_run
+
+
 
 

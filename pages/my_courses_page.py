@@ -33,4 +33,12 @@ class MyCoursesPage(BasePage):
         """Returns locator for course title within a specific course container."""
         return self.page.locator(f'[data-test="course_{course_id}"] [data-test="course_name"]')
 
+    def get_course_price_by_id(self, course_id: int):
+        """Returns locator for course price within a specific course container."""
+        return self.page.locator(f'[data-test="course_{course_id}"] [data-test="course_price"]')
+
+    def get_course_description_by_id(self, course_id: int):
+        """Returns locator for course description within a specific course container."""
+        return self.page.locator(f'[data-test="course_{course_id}"] [data-test="course_description"]')
+
 

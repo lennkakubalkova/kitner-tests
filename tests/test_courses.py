@@ -86,8 +86,7 @@ class TestCourses:
 
         # Ověření, že nový kurz byl vytvořen a nachází se v přehledu kurzů
         courses_page.open()
-        courses_page.course_names.first.wait_for(state="visible", timeout=10000)
-        all_course_names = [el.inner_text().strip() for el in courses_page.course_names.all()]
+        all_course_names = courses_page.get_all_course_names()
         assert any(course_payload["name"] in name for name in all_course_names), (
             f"Nově vytvořený kurz '{course_payload['name']}' musí být nalezen v seznamu kurzů. Celkem nalezeno: {len(all_course_names)} kurzů."
         )

@@ -1,3 +1,4 @@
+import re
 from playwright.sync_api import Page
 from pages.base_page import BasePage
 
@@ -24,12 +25,65 @@ class CourseDetailPage(BasePage):
         self.registration_form = page.locator('form[data-test="registration_form"]')
         self.submit_enrollment_button = page.locator('form[data-test="registration_form"] button[data-test="registration_link"]')
 
-    def open_enrollment_for_available_term(self):
+    def open_enrollment_for_available_term(self) -> int | None:
         """Clicks on the first available iteration's 'Nezávazná registrace' button and waits for registration page."""
         self.registration_buttons.first.wait_for(state="visible", timeout=10000)
         self.registration_buttons.first.click()
         self.page.wait_for_url("**/courses/*/register", timeout=10000)
         self.phone_input.wait_for(state="visible", timeout=10000)
+        match = re.search(r"/courses/(\d+)/register", self.page.url)
+        return int(match.group(1)) if match else None
+
+    def open_enrollment_url_directly(self, iteration_id: int):
+        """Navigates directly to /courses/{iteration_id}/register to verify capacity/access enforcement."""
+        self.page.goto(f"{self.BASE_URL}/courses/{iteration_id}/register")
+        self.page.wait_for_load_state("networkidle")
+        return self
+
+    def get_iteration_card(self, iteration_id: int):
+        """Returns locator for a specific course iteration card by ID."""
+        return self.page.locator(f'div[data-test="iteration_{iteration_id}"]')
+
+    def get_iteration_registration_button(self, iteration_id: int):
+        """Returns locator for the enrollment button inside a specific iteration card."""
+        return self.get_iteration_card(iteration_id).locator(
+            'button[data-test="registration_link"]:has-text("Nezávazná registrace")'
+        )
+
+    def get_iteration_capacity_stats(self) -> list[dict]:
+        """Reads all rendered iteration cards and parses their enrolled/capacity counts."""
+        self.iterations.first.wait_for(state="visible", timeout=10000)
+        return self.page.evaluate('''
+            () => {
+                const cards = document.querySelectorAll('div[data-test^="iteration_"]');
+                const stats = [];
+                for (const card of cards) {
+                    const attr = card.getAttribute('data-test') || '';
+                    const idMatch = attr.match(/^iteration_(\\d+)$/);
+                    const text = card.innerText || '';
+                    const capMatch = text.match(/Kapacita:\\s*(\\d+)\\s*\\/\\s*(\\d+)/i);
+                    if (idMatch && capMatch) {
+                        const enrolled = parseInt(capMatch[1], 10);
+                        const capacity = parseInt(capMatch[2], 10);
+                        stats.push({
+                            id: parseInt(idMatch[1], 10),
+                            enrolled,
+                            capacity,
+                            is_full: enrolled >= capacity
+                        });
+                    }
+                }
+                return stats;
+            }
+        ''')
+
+    def get_full_capacity_iteration_ids(self) -> list[int]:
+        """Returns IDs of all iterations whose enrolled count reached or exceeded capacity."""
+        return [item["id"] for item in self.get_iteration_capacity_stats() if item["is_full"]]
+
+    def get_available_capacity_iteration_ids(self) -> list[int]:
+        """Returns IDs of all iterations that still have available seats."""
+        return [item["id"] for item in self.get_iteration_capacity_stats() if not item["is_full"]]
 
     def submit_enrollment(self, phone: str, ico: str | None = None):
         """Fills enrollment form and submits registration for the iteration."""
