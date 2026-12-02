@@ -7,6 +7,27 @@
         "timeout": 30
       }
     ]
+  },
+  "test-assert-overview-sync": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python utils/sync_tests_asserts_hook.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python utils/sync_tests_asserts_hook.py",
+        "timeout": 15
+      }
+    ]
   }
 }
 
