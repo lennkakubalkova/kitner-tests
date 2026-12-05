@@ -114,6 +114,8 @@ def main() -> None:
                 output_rel=output_rel,
                 refresh_seconds=10,
                 quiet=True,
+                trigger=f"hook:{event}",
+                write_run_log=True,
             )
             s = inventory["summary"]
             sys.stderr.write(

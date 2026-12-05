@@ -13,141 +13,142 @@ import json
 import argparse
 from datetime import datetime
 
-# Definice všech 19 oficiálních User Stories projektu Kitner
-# odpovídající 19 požadavkům specifikace / funkční analýzy (F01–F19)
+# Definice User Stories projektu Kitner z pohledu uživatele (bez technických detailů, API a unit testů).
+# Základní přehled na http://testovani.kitner.cz/ (US-01) je označen jako "mimo rozsah".
 PROJECT_USER_STORIES = [
     {
         "id": "US-01",
         "alias": ["US01", "F16"],
-        "title": "Úvodní navigační rozcestník portálu",
-        "module": "Modul 0: Portál a rozcestník",
-        "description": "Jako návštěvník chci přehledný rozcestník s odkazy na jednotlivé demo aplikace, abych se mohl snadno zorientovat a přejít k testování."
+        "title": "Základní přehled / rozcestník (http://testovani.kitner.cz/)",
+        "module": "Mimo rozsah",
+        "description": "Základní přehled projektů na http://testovani.kitner.cz/ nepatří do pokrytí E2E testů aplikace kurzů.",
+        "out_of_scope": True
     },
     {
         "id": "US-02",
         "alias": ["US01-REG", "US01_REG", "F08"],
-        "title": "Registrace zákaznického účtu a validace",
-        "module": "Modul 1: Autentizace",
-        "description": "Jako nový uživatel se chci zaregistrovat pomocí jména, emailu a hesla, aby mi systém vytvořil bezpečný profil a ověřil unikátnost emailu."
+        "title": "Registrace nového účtu",
+        "module": "Účet a přístup",
+        "description": "Jako návštěvník si vytvořím nový účet zadáním jména, e-mailu a hesla; neplatné nebo duplicitní údaje systém odmítne."
     },
     {
         "id": "US-03",
         "alias": ["US02-LOG", "F09"],
-        "title": "Přihlašování uživatelů a autorizace rolí",
-        "module": "Modul 1: Autentizace",
-        "description": "Jako registrovaný uživatel nebo lektor se chci přihlásit do aplikace, abych získal přístup k funkcím podle své role."
+        "title": "Přihlášení podle role",
+        "module": "Účet a přístup",
+        "description": "Jako student nebo lektor se přihlásím svými údaji a vidím funkce odpovídající své roli; chybné údaje systém odmítne."
     },
     {
         "id": "US-04",
         "alias": ["US02-LGT", "F14"],
-        "title": "Odhlášení ze systému a ukončení sezení",
-        "module": "Modul 1: Autentizace",
-        "description": "Jako přihlášený uživatel se chci kdykoliv bezpečně odhlásit, aby bylo mé sezení ukončeno a privátní ovládací prvky skryty."
+        "title": "Odhlášení z aplikace",
+        "module": "Účet a přístup",
+        "description": "Jako přihlášený uživatel se kdykoliv bezpečně odhlásím a skryjí se privátní funkce."
     },
     {
         "id": "US-05",
         "alias": ["F10"],
-        "title": "Obnova zapomenutého hesla",
-        "module": "Modul 1: Autentizace",
-        "description": "Jako uživatel chci požádat o resetovací odkaz na email v případě zapomenutého hesla, abych mohl obnovit přístup k účtu."
+        "title": "Žádost o obnovu zapomenutého hesla",
+        "module": "Účet a přístup",
+        "description": "Jako uživatel zadám svůj e-mail a požádám o zaslání odkazu pro obnovu zapomenutého hesla."
     },
     {
         "id": "US-06",
         "alias": ["F11"],
-        "title": "Nastavení nového hesla pomocí tokenu (Reset hesla)",
-        "module": "Modul 1: Autentizace",
-        "description": "Jako uživatel s platným resetovacím tokenem chci nastavit nové heslo na stránce /password-reset/:token, abych mohl obnovit přístup k účtu."
+        "title": "Nastavení nového hesla",
+        "module": "Účet a přístup",
+        "description": "Jako uživatel s odkazem pro obnovu hesla si nastavím nové heslo; neplatný odkaz či neshodná hesla systém odmítne."
     },
     {
         "id": "US-07",
         "alias": ["F12"],
-        "title": "Ověření e-mailu odkazem (Aktivace účtu)",
-        "module": "Modul 1: Autentizace",
-        "description": "Jako registrovaný uživatel chci ověřit svou e-mailovou adresu kliknutím na odkaz /verify-email/{id}/{hash}, abych plně aktivoval svůj účet."
+        "title": "Ověření e-mailové adresy",
+        "module": "Účet a přístup",
+        "description": "Jako registrovaný uživatel potvrdím svou e-mailovou adresu přes ověřovací odkaz."
     },
     {
         "id": "US-08",
         "alias": ["F13"],
-        "title": "Znovuzaslání verifikačního e-mailu",
-        "module": "Modul 1: Autentizace",
-        "description": "Jako přihlášený uživatel s neověřeným účtem chci mít možnost nechat si znovu zaslat ověřovací odkaz, pokud předchozí nedorazil."
+        "title": "Znovuzaslání ověřovacího e-mailu",
+        "module": "Účet a přístup",
+        "description": "Jako přihlášený uživatel s neověřeným e-mailem si nechám znovu zaslat ověřovací odkaz."
     },
     {
         "id": "US-09",
         "alias": ["F01"],
-        "title": "Veřejný přehled a katalog kurzů",
-        "module": "Modul 2: Katalog kurzů",
-        "description": "Jako anonymní návštěvník chci vidět seznam všech nabízených kurzů včetně cen a kapacit bez nutnosti přihlášení."
+        "title": "Prohlížení katalogu kurzů",
+        "module": "Katalog kurzů",
+        "description": "Jako návštěvník nebo přihlášený uživatel si prohlížím seznam kurzů včetně popisu, kapacity a ceny."
     },
     {
         "id": "US-10",
         "alias": ["F02"],
-        "title": "Zobrazení detailu kurzu a termínů",
-        "module": "Modul 2: Katalog kurzů",
-        "description": "Jako zájemce o kurz chci zobrazit podrobné informace o osnově a vypsaných termínech, abych si mohl vybrat termín konání."
+        "title": "Detail kurzu a vypsané termíny",
+        "module": "Katalog kurzů",
+        "description": "Jako zájemce o kurz si zobrazím jeho podrobný popis, cenu a vypsané termíny s obsazeností."
     },
     {
         "id": "US-11",
         "alias": ["US03"],
-        "title": "Vyhledávání a filtrování kurzů dle kapacity",
-        "module": "Modul 2: Katalog kurzů",
-        "description": "Jako zájemce chci vyhledávat kurzy podle názvu a filtrovat je podle volné kapacity, abych rychle našel kurz s volnými místy."
+        "title": "Vyhledávání a filtrování kurzů",
+        "module": "Katalog kurzů",
+        "description": "Jako zájemce vyhledávám kurzy podle názvu a filtruji nabídku podle volné kapacity."
     },
     {
         "id": "US-12",
         "alias": ["US04", "F03"],
-        "title": "Zápis studenta na vypsaný termín kurzu",
-        "module": "Modul 4: Zápis na kurzy",
-        "description": "Jako student se chci přihlásit na volný termín kurzu vyplněním telefonu a IČO, abych si zajistil místo na školení."
+        "title": "Přihlášení studenta na termín kurzu",
+        "module": "Zápis a Moje kurzy",
+        "description": "Jako student se zapíšu na volný termín kurzu vyplněním telefonu a IČO; plně obsazený termín zápis neumožní."
     },
     {
         "id": "US-13",
         "alias": ["F04"],
-        "title": "Přehled zapsaných kurzů (Moje kurzy)",
-        "module": "Modul 3: Zákaznická zóna",
-        "description": "Jako přihlášený student chci mít přehled svých zapsaných kurzů na stránce Moje kurzy, abych viděl termíny svých akcí."
+        "title": "Přehled mých přihlášených kurzů",
+        "module": "Zápis a Moje kurzy",
+        "description": "Jako přihlášený student vidím v sekci Moje kurzy přehled kurzů a termínů, na které jsem se přihlásil."
     },
     {
         "id": "US-14",
         "alias": ["F05"],
         "title": "Vytvoření nového kurzu lektorem",
-        "module": "Modul 2: Správa kurzů",
-        "description": "Jako lektor chci zakládat nové vzdělávací kurzy s názvem, popisem, kapacitou a cenou, abych rozšířil nabídku školení."
+        "module": "Správa kurzů (lektor)",
+        "description": "Jako lektor vytvořím nový kurz s názvem, popisem, kapacitou, cenou a obrázkem; student tuto možnost nemá."
     },
     {
         "id": "US-15",
         "alias": ["US05", "F06"],
-        "title": "Vypsání termínu (iterace) kurzu lektorem",
-        "module": "Modul 2: Správa kurzů",
-        "description": "Jako lektor chci k existujícímu kurzu vypsat nový termín (datum, den, čas, místo), aby se na něj mohli studenti registrovat."
+        "title": "Vypsání nového termínu kurzu lektorem",
+        "module": "Správa kurzů (lektor)",
+        "description": "Jako lektor vypíšu k existujícímu kurzu nový termín (datum, den, čas, místo); student nemá přístup."
     },
     {
         "id": "US-16",
         "alias": ["F07"],
-        "title": "Zobrazení přihlášených účastníků pro lektora",
-        "module": "Modul 2: Správa kurzů",
-        "description": "Jako lektor chci vidět seznam přihlášených studentů na mých kurzech, abych měl přehled o obsazenosti a účastnících."
+        "title": "Přehled přihlášených účastníků pro lektora",
+        "module": "Správa kurzů (lektor)",
+        "description": "Jako lektor si u vypsaného termínu kurzu zobrazím seznam přihlášených studentů."
     },
     {
         "id": "US-17",
         "alias": ["F17"],
-        "title": "Personalizované uvítání nového uživatele",
-        "module": "Modul 5: Uživatelská zóna",
-        "description": "Jako nově registrovaný uživatel chci po prvním přihlášení vidět uvítací hlášku se svým jménem pro potvrzení identity."
+        "title": "Osobní uvítání na domovské stránce",
+        "module": "Profil a navigace",
+        "description": "Jako přihlášený uživatel vidím na domovské stránce osobní uvítání se svým jménem."
     },
     {
         "id": "US-18",
         "alias": ["F15"],
-        "title": "Uživatelský profil a správa údajů",
-        "module": "Modul 5: Uživatelská zóna",
-        "description": "Jako přihlášený uživatel chci v sekci Můj Profil vidět své údaje a mít možnost aktualizovat telefon a IČO."
+        "title": "Úprava uživatelského profilu",
+        "module": "Profil a navigace",
+        "description": "Jako přihlášený uživatel si v profilu prohlédnu a upravím své osobní a fakturační údaje."
     },
     {
         "id": "US-19",
         "alias": [],
-        "title": "Globální navigace a autorizační hranice",
-        "module": "Modul 0: Společné komponenty",
-        "description": "Jako uživatel chci funkční navigační lištu s jasným rozlišením dostupných odkazů podle přihlášeného stavu a role."
+        "title": "Navigace podle přihlášení a role",
+        "module": "Profil a navigace",
+        "description": "Jako uživatel vidím v horním menu jen odkazy odpovídající tomu, zda jsem host, student nebo lektor."
     }
 ]
 
@@ -293,7 +294,9 @@ def generate_html_report(us_data: list, summary: dict, output_path: str):
     
     rows_html = []
     for item in us_data:
-        if item["status"] == "POKRYTO":
+        if item["status"] == "MIMO ROZSAH":
+            status_badge = '<span class="badge badge-muted">⚪ MIMO ROZSAH</span>'
+        elif item["status"] == "POKRYTO":
             status_badge = '<span class="badge badge-success">🟢 POKRYTO</span>'
         elif item["status"] == "POUZE MANUÁLNÍ":
             status_badge = '<span class="badge badge-warning">🟡 POUZE MANUÁLNÍ TC</span>'
@@ -424,6 +427,7 @@ def generate_html_report(us_data: list, summary: dict, output_path: str):
         .badge-success {{ background-color: #dcfce7; color: #15803d; }}
         .badge-warning {{ background-color: #fef3c7; color: #b45309; }}
         .badge-danger {{ background-color: #fee2e2; color: #b91c1c; }}
+        .badge-muted {{ background-color: #e2e8f0; color: #475569; }}
         .module-tag {{
             display: inline-block;
             background: #f1f5f9;
@@ -533,7 +537,7 @@ def generate_markdown_report(us_data: list, summary: dict, output_path: str):
         "| :--- | :--- | :--- | :---: | :---: | :--- |"
     ]
     for item in us_data:
-        status_icon = "🟢 POKRYTO" if item["status"] == "POKRYTO" else "🟡 POUZE TC" if item["status"] == "POUZE MANUÁLNÍ" else "🔴 NEPOKRYTO"
+        status_icon = "⚪ MIMO ROZSAH" if item["status"] == "MIMO ROZSAH" else "🟢 POKRYTO" if item["status"] == "POKRYTO" else "🟡 POUZE TC" if item["status"] == "POUZE MANUÁLNÍ" else "🔴 NEPOKRYTO"
         lines.append(f"| **{item['id']}** | {item['title']} | {item['module']} | {item['manual_tc_count']} | {item['at_count']} | {status_icon} |")
     
     with open(output_path, "w", encoding="utf-8") as f:
@@ -571,29 +575,38 @@ def main():
     # 2. Sestavení dat pro každou User Story
     table_data = []
     covered_us = 0
+    in_scope_us = 0
+    out_of_scope_us = 0
     total_manual_tc = sum(manual_tc_map.values())
     all_assigned_tests = set()
 
     for us in PROJECT_USER_STORIES:
         u_id = us["id"]
-        
+        is_oos = bool(us.get("out_of_scope", False))
+
         # Manuální TC pro tuto US
         m_count = manual_tc_map.get(u_id, 0)
-        
+
         # Automatizované testy pro tuto US
         at_tests = automated_test_map.get(u_id, [])
-        for a in at_tests:
-            all_assigned_tests.add(f"{a['file']}::{a['function']}")
+        if not is_oos:
+            for a in at_tests:
+                all_assigned_tests.add(f"{a['file']}::{a['function']}")
 
         at_count = len(at_tests)
 
-        if at_count > 0:
-            status = "POKRYTO"
-            covered_us += 1
-        elif m_count > 0:
-            status = "POUZE MANUÁLNÍ"
+        if is_oos:
+            status = "MIMO ROZSAH"
+            out_of_scope_us += 1
         else:
-            status = "NEPOKRYTO"
+            in_scope_us += 1
+            if at_count > 0:
+                status = "POKRYTO"
+                covered_us += 1
+            elif m_count > 0:
+                status = "POUZE MANUÁLNÍ"
+            else:
+                status = "NEPOKRYTO"
 
         table_data.append({
             "id": u_id,
@@ -606,26 +619,27 @@ def main():
             "status": status
         })
 
-    total_us = len(PROJECT_USER_STORIES)
+    total_us = in_scope_us
     coverage_pct = (covered_us / total_us * 100) if total_us > 0 else 0
     total_at_count = len(all_assigned_tests)
 
     summary = {
         "total_us_count": total_us,
         "covered_us_count": covered_us,
+        "out_of_scope_count": out_of_scope_us,
         "coverage_percent": coverage_pct,
         "total_at_count": total_at_count,
         "total_manual_tc_count": total_manual_tc
     }
 
     # 3. Výpis tabulky do konzole
-    print(f"{'ID':<7} {'Stav':<12} {'Manuální TC':<12} {'AT Počet':<10} {'User Story Název'}")
+    print(f"{'ID':<7} {'Stav':<15} {'Manuální TC':<12} {'AT Počet':<10} {'User Story Název'}")
     print("-" * 80)
     for item in table_data:
-        status_icon = "🟢 POKRYTO" if item["status"] == "POKRYTO" else "🟡 POUZE TC" if item["status"] == "POUZE MANUÁLNÍ" else "🔴 NEPOKRYTO"
-        print(f"{item['id']:<7} {status_icon:<12} {item['manual_tc_count']:<12} {item['at_count']:<10} {item['title']}")
+        status_icon = "⚪ MIMO ROZSAH" if item["status"] == "MIMO ROZSAH" else "🟢 POKRYTO" if item["status"] == "POKRYTO" else "🟡 POUZE TC" if item["status"] == "POUZE MANUÁLNÍ" else "🔴 NEPOKRYTO"
+        print(f"{item['id']:<7} {status_icon:<15} {item['manual_tc_count']:<12} {item['at_count']:<10} {item['title']}")
     print("-" * 80)
-    print(f"CELKEM: {covered_us}/{total_us} User Stories pokryto ({coverage_pct:.1f} %)")
+    print(f"CELKEM (V ROZSAHU): {covered_us}/{total_us} User Stories pokryto ({coverage_pct:.1f} %) | Mimo rozsah: {out_of_scope_us}")
     print(f"POČET AUTOMATIZOVANÝCH TESTŮ: {total_at_count} | MANUÁLNÍCH TC: {total_manual_tc}")
     print("=" * 80)
 

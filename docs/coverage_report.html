@@ -97,6 +97,7 @@
         .badge-success { background-color: #dcfce7; color: #15803d; }
         .badge-warning { background-color: #fef3c7; color: #b45309; }
         .badge-danger { background-color: #fee2e2; color: #b91c1c; }
+        .badge-muted { background-color: #e2e8f0; color: #475569; }
         .module-tag {
             display: inline-block;
             background: #f1f5f9;
@@ -138,7 +139,7 @@
     <div class="container">
         <div class="header">
             <h1>Matice pokrytí User Stories automatizovanými testy</h1>
-            <p>Projekt: <strong>Kitner Testování (Demo Login)</strong> | Vygenerováno: <strong>02.12.2026 v 00:22:40</strong></p>
+            <p>Projekt: <strong>Kitner Testování (Demo Login)</strong> | Vygenerováno: <strong>05.12.2026 v 16:54:23</strong></p>
         </div>
 
         <div class="kpi-grid">
@@ -151,12 +152,12 @@
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Pokryté User Stories</div>
-                <div class="kpi-value">19 / 19</div>
+                <div class="kpi-value">18 / 18</div>
                 <div class="text-sm text-muted" style="margin-top: 6px;">0 zbývá pokrýt</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Celkem automatizovaných testů</div>
-                <div class="kpi-value text-primary">66</div>
+                <div class="kpi-value text-primary">64</div>
                 <div class="text-sm text-muted" style="margin-top: 6px;">Spouštěno přes pytest</div>
             </div>
             <div class="kpi-card">
@@ -184,23 +185,23 @@
         <tr>
             <td class="font-bold">US-01</td>
             <td>
-                <div class="font-semibold">Úvodní navigační rozcestník portálu</div>
-                <div class="text-sm text-muted">Jako návštěvník chci přehledný rozcestník s odkazy na jednotlivé demo aplikace, abych se mohl snadno zorientovat a přejít k testování.</div>
+                <div class="font-semibold">Základní přehled / rozcestník (http://testovani.kitner.cz/)</div>
+                <div class="text-sm text-muted">Základní přehled projektů na http://testovani.kitner.cz/ nepatří do pokrytí E2E testů aplikace kurzů.</div>
             </td>
-            <td><span class="module-tag">Modul 0: Portál a rozcestník</span></td>
+            <td><span class="module-tag">Mimo rozsah</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">2</td>
-            <td><span class="badge badge-success">🟢 POKRYTO</span></td>
+            <td><span class="badge badge-muted">⚪ MIMO ROZSAH</span></td>
             <td><details><summary>Zobrazit testy (2)</summary><ul class="test-list"><li><code>test_portal.py::test_portal_navigation_links_present_and_valid</code></li><li><code>test_portal.py::test_portal_demo_login_link_navigates_to_courses</code></li></ul></details></td>
         </tr>
         
         <tr>
             <td class="font-bold">US-02</td>
             <td>
-                <div class="font-semibold">Registrace zákaznického účtu a validace</div>
-                <div class="text-sm text-muted">Jako nový uživatel se chci zaregistrovat pomocí jména, emailu a hesla, aby mi systém vytvořil bezpečný profil a ověřil unikátnost emailu.</div>
+                <div class="font-semibold">Registrace nového účtu</div>
+                <div class="text-sm text-muted">Jako návštěvník si vytvořím nový účet zadáním jména, e-mailu a hesla; neplatné nebo duplicitní údaje systém odmítne.</div>
             </td>
-            <td><span class="module-tag">Modul 1: Autentizace</span></td>
+            <td><span class="module-tag">Účet a přístup</span></td>
             <td class="text-center font-bold">4</td>
             <td class="text-center font-bold text-primary">10</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -210,10 +211,10 @@
         <tr>
             <td class="font-bold">US-03</td>
             <td>
-                <div class="font-semibold">Přihlašování uživatelů a autorizace rolí</div>
-                <div class="text-sm text-muted">Jako registrovaný uživatel nebo lektor se chci přihlásit do aplikace, abych získal přístup k funkcím podle své role.</div>
+                <div class="font-semibold">Přihlášení podle role</div>
+                <div class="text-sm text-muted">Jako student nebo lektor se přihlásím svými údaji a vidím funkce odpovídající své roli; chybné údaje systém odmítne.</div>
             </td>
-            <td><span class="module-tag">Modul 1: Autentizace</span></td>
+            <td><span class="module-tag">Účet a přístup</span></td>
             <td class="text-center font-bold">3</td>
             <td class="text-center font-bold text-primary">8</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -223,10 +224,10 @@
         <tr>
             <td class="font-bold">US-04</td>
             <td>
-                <div class="font-semibold">Odhlášení ze systému a ukončení sezení</div>
-                <div class="text-sm text-muted">Jako přihlášený uživatel se chci kdykoliv bezpečně odhlásit, aby bylo mé sezení ukončeno a privátní ovládací prvky skryty.</div>
+                <div class="font-semibold">Odhlášení z aplikace</div>
+                <div class="text-sm text-muted">Jako přihlášený uživatel se kdykoliv bezpečně odhlásím a skryjí se privátní funkce.</div>
             </td>
-            <td><span class="module-tag">Modul 1: Autentizace</span></td>
+            <td><span class="module-tag">Účet a přístup</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">1</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -236,10 +237,10 @@
         <tr>
             <td class="font-bold">US-05</td>
             <td>
-                <div class="font-semibold">Obnova zapomenutého hesla</div>
-                <div class="text-sm text-muted">Jako uživatel chci požádat o resetovací odkaz na email v případě zapomenutého hesla, abych mohl obnovit přístup k účtu.</div>
+                <div class="font-semibold">Žádost o obnovu zapomenutého hesla</div>
+                <div class="text-sm text-muted">Jako uživatel zadám svůj e-mail a požádám o zaslání odkazu pro obnovu zapomenutého hesla.</div>
             </td>
-            <td><span class="module-tag">Modul 1: Autentizace</span></td>
+            <td><span class="module-tag">Účet a přístup</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">4</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -249,10 +250,10 @@
         <tr>
             <td class="font-bold">US-06</td>
             <td>
-                <div class="font-semibold">Nastavení nového hesla pomocí tokenu (Reset hesla)</div>
-                <div class="text-sm text-muted">Jako uživatel s platným resetovacím tokenem chci nastavit nové heslo na stránce /password-reset/:token, abych mohl obnovit přístup k účtu.</div>
+                <div class="font-semibold">Nastavení nového hesla</div>
+                <div class="text-sm text-muted">Jako uživatel s odkazem pro obnovu hesla si nastavím nové heslo; neplatný odkaz či neshodná hesla systém odmítne.</div>
             </td>
-            <td><span class="module-tag">Modul 1: Autentizace</span></td>
+            <td><span class="module-tag">Účet a přístup</span></td>
             <td class="text-center font-bold">4</td>
             <td class="text-center font-bold text-primary">4</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -262,10 +263,10 @@
         <tr>
             <td class="font-bold">US-07</td>
             <td>
-                <div class="font-semibold">Ověření e-mailu odkazem (Aktivace účtu)</div>
-                <div class="text-sm text-muted">Jako registrovaný uživatel chci ověřit svou e-mailovou adresu kliknutím na odkaz /verify-email/{id}/{hash}, abych plně aktivoval svůj účet.</div>
+                <div class="font-semibold">Ověření e-mailové adresy</div>
+                <div class="text-sm text-muted">Jako registrovaný uživatel potvrdím svou e-mailovou adresu přes ověřovací odkaz.</div>
             </td>
-            <td><span class="module-tag">Modul 1: Autentizace</span></td>
+            <td><span class="module-tag">Účet a přístup</span></td>
             <td class="text-center font-bold">2</td>
             <td class="text-center font-bold text-primary">2</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -275,10 +276,10 @@
         <tr>
             <td class="font-bold">US-08</td>
             <td>
-                <div class="font-semibold">Znovuzaslání verifikačního e-mailu</div>
-                <div class="text-sm text-muted">Jako přihlášený uživatel s neověřeným účtem chci mít možnost nechat si znovu zaslat ověřovací odkaz, pokud předchozí nedorazil.</div>
+                <div class="font-semibold">Znovuzaslání ověřovacího e-mailu</div>
+                <div class="text-sm text-muted">Jako přihlášený uživatel s neověřeným e-mailem si nechám znovu zaslat ověřovací odkaz.</div>
             </td>
-            <td><span class="module-tag">Modul 1: Autentizace</span></td>
+            <td><span class="module-tag">Účet a přístup</span></td>
             <td class="text-center font-bold">2</td>
             <td class="text-center font-bold text-primary">2</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -288,10 +289,10 @@
         <tr>
             <td class="font-bold">US-09</td>
             <td>
-                <div class="font-semibold">Veřejný přehled a katalog kurzů</div>
-                <div class="text-sm text-muted">Jako anonymní návštěvník chci vidět seznam všech nabízených kurzů včetně cen a kapacit bez nutnosti přihlášení.</div>
+                <div class="font-semibold">Prohlížení katalogu kurzů</div>
+                <div class="text-sm text-muted">Jako návštěvník nebo přihlášený uživatel si prohlížím seznam kurzů včetně popisu, kapacity a ceny.</div>
             </td>
-            <td><span class="module-tag">Modul 2: Katalog kurzů</span></td>
+            <td><span class="module-tag">Katalog kurzů</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">2</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -301,10 +302,10 @@
         <tr>
             <td class="font-bold">US-10</td>
             <td>
-                <div class="font-semibold">Zobrazení detailu kurzu a termínů</div>
-                <div class="text-sm text-muted">Jako zájemce o kurz chci zobrazit podrobné informace o osnově a vypsaných termínech, abych si mohl vybrat termín konání.</div>
+                <div class="font-semibold">Detail kurzu a vypsané termíny</div>
+                <div class="text-sm text-muted">Jako zájemce o kurz si zobrazím jeho podrobný popis, cenu a vypsané termíny s obsazeností.</div>
             </td>
-            <td><span class="module-tag">Modul 2: Katalog kurzů</span></td>
+            <td><span class="module-tag">Katalog kurzů</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">1</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -314,10 +315,10 @@
         <tr>
             <td class="font-bold">US-11</td>
             <td>
-                <div class="font-semibold">Vyhledávání a filtrování kurzů dle kapacity</div>
-                <div class="text-sm text-muted">Jako zájemce chci vyhledávat kurzy podle názvu a filtrovat je podle volné kapacity, abych rychle našel kurz s volnými místy.</div>
+                <div class="font-semibold">Vyhledávání a filtrování kurzů</div>
+                <div class="text-sm text-muted">Jako zájemce vyhledávám kurzy podle názvu a filtruji nabídku podle volné kapacity.</div>
             </td>
-            <td><span class="module-tag">Modul 2: Katalog kurzů</span></td>
+            <td><span class="module-tag">Katalog kurzů</span></td>
             <td class="text-center font-bold">3</td>
             <td class="text-center font-bold text-primary">7</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -327,10 +328,10 @@
         <tr>
             <td class="font-bold">US-12</td>
             <td>
-                <div class="font-semibold">Zápis studenta na vypsaný termín kurzu</div>
-                <div class="text-sm text-muted">Jako student se chci přihlásit na volný termín kurzu vyplněním telefonu a IČO, abych si zajistil místo na školení.</div>
+                <div class="font-semibold">Přihlášení studenta na termín kurzu</div>
+                <div class="text-sm text-muted">Jako student se zapíšu na volný termín kurzu vyplněním telefonu a IČO; plně obsazený termín zápis neumožní.</div>
             </td>
-            <td><span class="module-tag">Modul 4: Zápis na kurzy</span></td>
+            <td><span class="module-tag">Zápis a Moje kurzy</span></td>
             <td class="text-center font-bold">4</td>
             <td class="text-center font-bold text-primary">6</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -340,10 +341,10 @@
         <tr>
             <td class="font-bold">US-13</td>
             <td>
-                <div class="font-semibold">Přehled zapsaných kurzů (Moje kurzy)</div>
-                <div class="text-sm text-muted">Jako přihlášený student chci mít přehled svých zapsaných kurzů na stránce Moje kurzy, abych viděl termíny svých akcí.</div>
+                <div class="font-semibold">Přehled mých přihlášených kurzů</div>
+                <div class="text-sm text-muted">Jako přihlášený student vidím v sekci Moje kurzy přehled kurzů a termínů, na které jsem se přihlásil.</div>
             </td>
-            <td><span class="module-tag">Modul 3: Zákaznická zóna</span></td>
+            <td><span class="module-tag">Zápis a Moje kurzy</span></td>
             <td class="text-center font-bold">3</td>
             <td class="text-center font-bold text-primary">3</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -354,9 +355,9 @@
             <td class="font-bold">US-14</td>
             <td>
                 <div class="font-semibold">Vytvoření nového kurzu lektorem</div>
-                <div class="text-sm text-muted">Jako lektor chci zakládat nové vzdělávací kurzy s názvem, popisem, kapacitou a cenou, abych rozšířil nabídku školení.</div>
+                <div class="text-sm text-muted">Jako lektor vytvořím nový kurz s názvem, popisem, kapacitou, cenou a obrázkem; student tuto možnost nemá.</div>
             </td>
-            <td><span class="module-tag">Modul 2: Správa kurzů</span></td>
+            <td><span class="module-tag">Správa kurzů (lektor)</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">2</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -366,10 +367,10 @@
         <tr>
             <td class="font-bold">US-15</td>
             <td>
-                <div class="font-semibold">Vypsání termínu (iterace) kurzu lektorem</div>
-                <div class="text-sm text-muted">Jako lektor chci k existujícímu kurzu vypsat nový termín (datum, den, čas, místo), aby se na něj mohli studenti registrovat.</div>
+                <div class="font-semibold">Vypsání nového termínu kurzu lektorem</div>
+                <div class="text-sm text-muted">Jako lektor vypíšu k existujícímu kurzu nový termín (datum, den, čas, místo); student nemá přístup.</div>
             </td>
-            <td><span class="module-tag">Modul 2: Správa kurzů</span></td>
+            <td><span class="module-tag">Správa kurzů (lektor)</span></td>
             <td class="text-center font-bold">2</td>
             <td class="text-center font-bold text-primary">4</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -379,10 +380,10 @@
         <tr>
             <td class="font-bold">US-16</td>
             <td>
-                <div class="font-semibold">Zobrazení přihlášených účastníků pro lektora</div>
-                <div class="text-sm text-muted">Jako lektor chci vidět seznam přihlášených studentů na mých kurzech, abych měl přehled o obsazenosti a účastnících.</div>
+                <div class="font-semibold">Přehled přihlášených účastníků pro lektora</div>
+                <div class="text-sm text-muted">Jako lektor si u vypsaného termínu kurzu zobrazím seznam přihlášených studentů.</div>
             </td>
-            <td><span class="module-tag">Modul 2: Správa kurzů</span></td>
+            <td><span class="module-tag">Správa kurzů (lektor)</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">1</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -392,10 +393,10 @@
         <tr>
             <td class="font-bold">US-17</td>
             <td>
-                <div class="font-semibold">Personalizované uvítání nového uživatele</div>
-                <div class="text-sm text-muted">Jako nově registrovaný uživatel chci po prvním přihlášení vidět uvítací hlášku se svým jménem pro potvrzení identity.</div>
+                <div class="font-semibold">Osobní uvítání na domovské stránce</div>
+                <div class="text-sm text-muted">Jako přihlášený uživatel vidím na domovské stránce osobní uvítání se svým jménem.</div>
             </td>
-            <td><span class="module-tag">Modul 5: Uživatelská zóna</span></td>
+            <td><span class="module-tag">Profil a navigace</span></td>
             <td class="text-center font-bold">3</td>
             <td class="text-center font-bold text-primary">3</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -405,10 +406,10 @@
         <tr>
             <td class="font-bold">US-18</td>
             <td>
-                <div class="font-semibold">Uživatelský profil a správa údajů</div>
-                <div class="text-sm text-muted">Jako přihlášený uživatel chci v sekci Můj Profil vidět své údaje a mít možnost aktualizovat telefon a IČO.</div>
+                <div class="font-semibold">Úprava uživatelského profilu</div>
+                <div class="text-sm text-muted">Jako přihlášený uživatel si v profilu prohlédnu a upravím své osobní a fakturační údaje.</div>
             </td>
-            <td><span class="module-tag">Modul 5: Uživatelská zóna</span></td>
+            <td><span class="module-tag">Profil a navigace</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">3</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>
@@ -418,10 +419,10 @@
         <tr>
             <td class="font-bold">US-19</td>
             <td>
-                <div class="font-semibold">Globální navigace a autorizační hranice</div>
-                <div class="text-sm text-muted">Jako uživatel chci funkční navigační lištu s jasným rozlišením dostupných odkazů podle přihlášeného stavu a role.</div>
+                <div class="font-semibold">Navigace podle přihlášení a role</div>
+                <div class="text-sm text-muted">Jako uživatel vidím v horním menu jen odkazy odpovídající tomu, zda jsem host, student nebo lektor.</div>
             </td>
-            <td><span class="module-tag">Modul 0: Společné komponenty</span></td>
+            <td><span class="module-tag">Profil a navigace</span></td>
             <td class="text-center font-bold">0</td>
             <td class="text-center font-bold text-primary">1</td>
             <td><span class="badge badge-success">🟢 POKRYTO</span></td>

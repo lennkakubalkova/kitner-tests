@@ -54,6 +54,77 @@ FILE_DEFAULT_US = {
     "test_navigation.py": "US-19",
 }
 
+# Katalog User Stories projektu z pohledu uživatele (bez technických detailů, API a unit testů).
+# Základní přehled na http://testovani.kitner.cz/ (US-01) do E2E pokrytí nepatří -> "mimo rozsah".
+USER_STORY_CATALOG = [
+    {"id": "US-01", "title": "Základní přehled / rozcestník (http://testovani.kitner.cz/)", "module": "Mimo rozsah", "critical": False, "out_of_scope": True, "scope_reason": "Základní přehled na http://testovani.kitner.cz/ nepatří do pokrytí E2E testů"},
+    {"id": "US-02", "title": "Registrace nového účtu", "module": "Účet a přístup", "critical": True, "out_of_scope": False},
+    {"id": "US-03", "title": "Přihlášení podle role", "module": "Účet a přístup", "critical": True, "out_of_scope": False},
+    {"id": "US-04", "title": "Odhlášení z aplikace", "module": "Účet a přístup", "critical": True, "out_of_scope": False},
+    {"id": "US-05", "title": "Žádost o obnovu zapomenutého hesla", "module": "Účet a přístup", "critical": True, "out_of_scope": False},
+    {"id": "US-06", "title": "Nastavení nového hesla", "module": "Účet a přístup", "critical": True, "out_of_scope": False},
+    {"id": "US-07", "title": "Ověření e-mailové adresy", "module": "Účet a přístup", "critical": False, "out_of_scope": False},
+    {"id": "US-08", "title": "Znovuzaslání ověřovacího e-mailu", "module": "Účet a přístup", "critical": False, "out_of_scope": False},
+    {"id": "US-09", "title": "Prohlížení katalogu kurzů", "module": "Katalog kurzů", "critical": True, "out_of_scope": False},
+    {"id": "US-10", "title": "Detail kurzu a vypsané termíny", "module": "Katalog kurzů", "critical": True, "out_of_scope": False},
+    {"id": "US-11", "title": "Vyhledávání a filtrování kurzů", "module": "Katalog kurzů", "critical": True, "out_of_scope": False},
+    {"id": "US-12", "title": "Přihlášení studenta na termín kurzu", "module": "Zápis a Moje kurzy", "critical": True, "out_of_scope": False},
+    {"id": "US-13", "title": "Přehled mých přihlášených kurzů", "module": "Zápis a Moje kurzy", "critical": True, "out_of_scope": False},
+    {"id": "US-14", "title": "Vytvoření nového kurzu lektorem", "module": "Správa kurzů (lektor)", "critical": True, "out_of_scope": False},
+    {"id": "US-15", "title": "Vypsání nového termínu kurzu lektorem", "module": "Správa kurzů (lektor)", "critical": True, "out_of_scope": False},
+    {"id": "US-16", "title": "Přehled přihlášených účastníků pro lektora", "module": "Správa kurzů (lektor)", "critical": True, "out_of_scope": False},
+    {"id": "US-17", "title": "Osobní uvítání na domovské stránce", "module": "Profil a navigace", "critical": False, "out_of_scope": False},
+    {"id": "US-18", "title": "Úprava uživatelského profilu", "module": "Profil a navigace", "critical": False, "out_of_scope": False},
+    {"id": "US-19", "title": "Navigace podle přihlášení a role", "module": "Profil a navigace", "critical": False, "out_of_scope": False},
+]
+
+# Kritické byznysové scénáře (E2E jádro aplikace z pohledu uživatele)
+CRITICAL_BUSINESS_SCENARIOS = [
+    {
+        "id": "CBS-01",
+        "name": "Registrace nového studenta",
+        "us_ids": ["US-02"],
+        "description": "Vytvoření účtu, kontrola povinných údajů, shoda hesel a odmítnutí duplicitního e-mailu.",
+    },
+    {
+        "id": "CBS-02",
+        "name": "Přihlášení podle role a odhlášení",
+        "us_ids": ["US-03", "US-04"],
+        "description": "Přihlášení studenta i lektora, oddělení funkcí podle role a bezpečné odhlášení.",
+    },
+    {
+        "id": "CBS-03",
+        "name": "Obnova a nastavení nového hesla",
+        "us_ids": ["US-05", "US-06"],
+        "description": "Žádost o odkaz pro obnovu hesla, zadání nového hesla a odmítnutí neplatného odkazu.",
+    },
+    {
+        "id": "CBS-04",
+        "name": "Prohlížení, vyhledávání, filtrování a detail kurzu",
+        "us_ids": ["US-09", "US-10", "US-11"],
+        "description": "Výběr kurzu v katalogu, hledání podle názvu a kapacity a zobrazení vypsaných termínů.",
+    },
+    {
+        "id": "CBS-05",
+        "name": "Přihlášení studenta na termín a Moje kurzy",
+        "us_ids": ["US-12", "US-13"],
+        "description": "Zápis na volný termín, zablokování plného termínu a zobrazení kurzu v Moje kurzy.",
+    },
+    {
+        "id": "CBS-06",
+        "name": "Správa kurzů, termínů a účastníků lektorem",
+        "us_ids": ["US-14", "US-15", "US-16"],
+        "description": "Založení kurzu, vypsání termínu a zobrazení přihlášených studentů výhradně pro lektora.",
+    },
+]
+
+COVERAGE_STATUS_META = {
+    "full": ("Plně", "cov-full", "🟢"),
+    "partial": ("Částečně", "cov-partial", "🟡"),
+    "missing": ("Chybí test", "cov-missing", "🔴"),
+    "out_of_scope": ("Mimo rozsah", "cov-oos", "⚪"),
+}
+
 
 def configure_console_encoding() -> None:
     """Zajistí bezpečný UTF-8 výstup i ve Windows konzoli."""
@@ -96,6 +167,70 @@ def safe_unparse(node: ast.AST | None) -> str:
         return ""
 
 
+def resolve_run_log_path(project_root: str, explicit_path: str | None = None) -> str:
+    """Určí cestu k souboru run.log (výchozí reports/run.log dle AGENTS.md)."""
+    if explicit_path:
+        return explicit_path if os.path.isabs(explicit_path) else os.path.join(project_root, explicit_path)
+
+    candidates = [
+        os.path.join(project_root, "reports", "run.log"),
+        os.path.join(project_root, "docs", "run.log"),
+        os.path.join(project_root, "run.log"),
+    ]
+    existing = [p for p in candidates if os.path.exists(p)]
+    if existing:
+        existing.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+        return existing[0]
+    return candidates[0]
+
+
+def append_run_log_entry(run_log_path: str, inventory: dict, trigger: str = "cli") -> str:
+    """Zapíše aktuální záznam o aktualizaci přehledu na konec run.log a vrátí jej."""
+    s = inventory["summary"]
+    ts = inventory["generated_at"]
+    entry = (
+        f"[{ts}] [{trigger}] Aktualizace přehledu: "
+        f"{s['files_count']} souborů | {s['tests_count']} testů | "
+        f"{s['total_asserts']} assertů ({s['direct_asserts']} přímých, {s['po_asserts']} PO) | "
+        f"porušení: {s['error_flags']}"
+    )
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(run_log_path)), exist_ok=True)
+        with open(run_log_path, "a", encoding="utf-8") as lf:
+            lf.write(entry + "\n")
+    except OSError:
+        pass
+    return entry
+
+
+def read_last_run_log_entry(project_root: str, explicit_path: str | None = None) -> dict:
+    """Načte poslední neprázdný řádek ze souboru run.log pro zobrazení v hlavičce HTML."""
+    run_log_path = resolve_run_log_path(project_root, explicit_path=explicit_path)
+    rel_path = os.path.relpath(run_log_path, project_root).replace("\\", "/")
+
+    if not os.path.exists(run_log_path):
+        return {
+            "path": rel_path,
+            "last_entry": "Žádný záznam v run.log (soubor zatím neexistuje)",
+            "found": False,
+        }
+
+    content = read_file_safe(run_log_path)
+    lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
+    if not lines:
+        return {
+            "path": rel_path,
+            "last_entry": "Žádný záznam v run.log (soubor je prázdný)",
+            "found": False,
+        }
+
+    return {
+        "path": rel_path,
+        "last_entry": lines[-1],
+        "found": True,
+    }
+
+
 def get_git_info(project_root: str) -> dict:
     """Načte aktuální Git větev a krátký commit hash pro metadata přehledu."""
     info = {"branch": "unknown", "commit": "unknown", "dirty": False}
@@ -132,6 +267,249 @@ def get_git_info(project_root: str) -> dict:
     except Exception:
         pass
     return info
+
+
+ASSERT_CATEGORIES = [
+    ("business", "Byznysové pravidlo / API / Data", "cat-business"),
+    ("text", "Text na stránce / Validace", "cat-text"),
+    ("navigation", "Navigace / URL", "cat-nav"),
+    ("auth_rbac", "Autentizace / Role (RBAC)", "cat-auth"),
+    ("ui_state", "Viditelnost / Stav UI", "cat-ui"),
+    ("noop", "Nic neověřující assert", "cat-noop"),
+]
+ASSERT_CATEGORY_META = {cid: (label, css) for cid, label, css in ASSERT_CATEGORIES}
+
+
+def classify_test_polarity(func_name: str, docstring: str) -> str:
+    """
+    Rozliší pozitivní test (happy path / funkční ověření) od negativního / hraničního testu
+    (validace, odmítnutí neplatného vstupu, blokace oprávnění, plná kapacita, prázdné pole).
+    Vrací 'positive' nebo 'negative'.
+    """
+    name_low = func_name.lower()
+    doc_low = (docstring or "").lower()
+
+    neg_name_keywords = (
+        "invalid",
+        "empty",
+        "missing",
+        "mismatch",
+        "duplicate",
+        "nonexistent",
+        "cannot",
+        "rejected",
+        "disabled",
+        "unauthorized",
+        "not_see",
+        "full_capacity",
+        "not_found",
+        "forbidden",
+        "wrong",
+        "fail",
+    )
+    if any(kw in name_low for kw in neg_name_keywords):
+        return "negative"
+
+    neg_doc_keywords = (
+        "typ testu: negativní",
+        "typ testu: hraniční",
+        "typ testu: bezpečnostní",
+        "odmítnutí",
+        "znemožnění",
+        "nemá přístup",
+        "není dostupný",
+        "nevidí",
+        "nesmí",
+    )
+    if any(kw in doc_low for kw in neg_doc_keywords):
+        return "negative"
+
+    return "positive"
+
+
+def scan_manual_tc_counts(project_root: str) -> dict[str, int]:
+    """Naskenuje docs/testcases/*.md a spočítá manuální TC přiřazené k jednotlivým US."""
+    docs_dir = os.path.join(project_root, "docs", "testcases")
+    counts: dict[str, int] = {}
+    if not os.path.exists(docs_dir):
+        return counts
+
+    for root, _, files in os.walk(docs_dir):
+        for fname in sorted(files):
+            if not fname.endswith(".md"):
+                continue
+            fpath = os.path.join(root, fname)
+            content = read_file_safe(fpath)
+            tc_items = re.findall(r"(?m)^#{2,4}\s+TC[-_]?\d+", content)
+            cnt = len(tc_items)
+            if cnt == 0:
+                continue
+
+            fl = fname.lower()
+            cl = content.lower()
+            assigned_us = None
+            if "registrace" in fl or "registrace zákaznického" in cl:
+                assigned_us = "US-02"
+            elif "prihlaseni" in fl or "přihlašování" in cl:
+                assigned_us = "US-03"
+            elif "filtrovani" in fl or "filtrování" in cl:
+                assigned_us = "US-11"
+            elif "zapis" in fl or "zápis" in cl:
+                assigned_us = "US-12"
+            elif "moje_kurzy" in fl or "moje kurzy" in cl:
+                assigned_us = "US-13"
+            elif "termin" in fl or "tvorba termínu" in cl or "vypsání termínu" in cl:
+                assigned_us = "US-15"
+            else:
+                m = re.search(r"\bUS-(\d{2})\b", content, re.IGNORECASE) or re.search(r"\bUS[-_]?(\d+)\b", fname + " " + content, re.IGNORECASE)
+                if m:
+                    assigned_us = f"US-{int(m.group(1)):02d}"
+
+            if assigned_us:
+                counts[assigned_us] = counts.get(assigned_us, 0) + cnt
+    return counts
+
+
+def detect_noop_assert_reason(assert_node: ast.Assert) -> str:
+    """
+    Rozpozná Python `assert`, který reálně nic neověřuje:
+    - konstantní pravdivá hodnota (např. `assert True`, `assert 1`, `assert "ok"`),
+    - porovnání hodnoty se sebou samou (např. `assert x == x`, `assert a is a`, `assert len(x) == len(x)`),
+    - triviální tautologie (`assert x or True`, `assert True or x`, `assert x or not x`).
+    """
+    test = assert_node.test
+
+    # 1. Konstanta (`assert True`, `assert 1`, `assert "abc"`)
+    if isinstance(test, ast.Constant) and bool(test.value):
+        return f"Konstantně pravdivý výraz (`assert {safe_unparse(test)}`)"
+
+    # 2. Porovnání hodnoty se sebou samou (`x == x`, `x is x`, `x <= x`, `x >= x`)
+    if isinstance(test, ast.Compare) and len(test.ops) == 1 and len(test.comparators) == 1:
+        op = test.ops[0]
+        if isinstance(op, (ast.Eq, ast.Is, ast.LtE, ast.GtE)):
+            left_src = safe_unparse(test.left)
+            right_src = safe_unparse(test.comparators[0])
+            if left_src and left_src == right_src:
+                return f"Porovnání hodnoty se sebou samou (`{left_src}` vs `{right_src}`)"
+
+    # 3. Tautologie v `or` (`x or True`, `x or not x`)
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+        for val in test.values:
+            if isinstance(val, ast.Constant) and bool(val.value):
+                return "Tautologie s konstantou True v `or`"
+        pos_exprs = {safe_unparse(v) for v in test.values if not isinstance(v, ast.UnaryOp)}
+        for val in test.values:
+            if isinstance(val, ast.UnaryOp) and isinstance(val.op, ast.Not):
+                if safe_unparse(val.operand) in pos_exprs:
+                    return "Tautologie typu `x or not x`"
+
+    return ""
+
+
+def classify_assertion_category(kind: str, matcher: str, target: str, expression: str, noop_reason: str = "") -> str:
+    """Zařadí každý assert do jedné z byznysově-technických kategorií kvality."""
+    if noop_reason:
+        return "noop"
+
+    m = (matcher or "").lower()
+    t = (target or "").lower()
+    e = (expression or "").lower()
+
+    # 1. Navigace / URL
+    if (
+        m in ("to_have_url", "expect_navigation")
+        or "page.url" in e
+        or "response.url" in e
+        or ".url" in e
+        or "verified_query_param" in e
+        or "href" in e
+        or any(path in e for path in ('"/courses', '"/login', '"/register', '"/home', '"/my-courses', '"/profile', '"/forgot-password'))
+    ):
+        return "navigation"
+
+    # 2. Text na stránce / Validace
+    if (
+        m in ("to_have_text", "to_contain_text")
+        or any(
+            kw in e
+            for kw in (
+                "errormessages",
+                "statusmessages",
+                "error_texts",
+                "get_error_texts",
+                "phone_error",
+                "ico_error",
+                "password_errors",
+                "token_error",
+                "welcome",
+                "expected_title",
+                "expected_heading",
+                "success_alert_text",
+                "invalid_token_error",
+                "dialog_messages",
+                "inner_text",
+                "title()",
+                "první lekce",
+                "poslední lekce",
+            )
+        )
+    ):
+        return "text"
+
+    # 3. Autentizace / Role (RBAC)
+    if any(
+        kw in e
+        for kw in (
+            "is_logged_in",
+            "is_logged_out",
+            "nav_logout",
+            "nav_login",
+            "nav_my_courses",
+            "nav_profile",
+            "add_course_button",
+            "add_iteration_buttons",
+            "participants_buttons",
+            "has_lector_controls",
+        )
+    ):
+        return "auth_rbac"
+
+    # 4. Byznysové pravidlo / API / Data
+    if (
+        kind == "context_expect"
+        or m in ("to_have_count", "to_have_value", "expect_response", "raises")
+        or any(
+            kw in e
+            for kw in (
+                "response.status",
+                "response.text",
+                "response.json",
+                "created[",
+                "capacity",
+                "enroll_requests",
+                "len(",
+                ".count()",
+                "all(",
+                "any(",
+                "get_values",
+                "input_value",
+                "full_iteration",
+                "available_iteration",
+                "success_api_message",
+                "expected_resend_status",
+            )
+        )
+    ):
+        return "business"
+
+    # 5. Viditelnost / Stav UI
+    if (
+        m in ("to_be_visible", "not_to_be_visible", "to_be_hidden", "to_be_enabled", "to_be_disabled", "to_be_checked", "to_be_attached")
+        or "is_visible" in e
+    ):
+        return "ui_state"
+
+    return "business"
 
 
 def is_expect_call_chain(node: ast.Call) -> tuple[bool, str, str]:
@@ -173,7 +551,8 @@ def is_context_expect_call(node: ast.Call) -> tuple[bool, str, str]:
 def extract_assertions_from_ast_node(func_node: ast.AST, rel_path: str) -> list[dict]:
     """
     Projde tělo funkce (testu nebo Page Object metody) a v pořadí řádků vytěží
-    všechny přímé aserce (`assert`, `expect(...)`, `expect_response(...)`, `pytest.raises(...)`).
+    všechny přímé aserce (`assert`, `expect(...)`, `expect_response(...)`, `pytest.raises(...)`),
+    včetně jejich kategorie a detekce nic neověřujících assertů.
     """
     assertions: list[dict] = []
     seen_spans: set[tuple[int, int, str]] = set()
@@ -184,6 +563,10 @@ def extract_assertions_from_ast_node(func_node: ast.AST, rel_path: str) -> list[
             col = getattr(node, "col_offset", 0)
             expr = safe_unparse(node.test)
             msg = safe_unparse(node.msg) if node.msg else ""
+            full_expr = f"assert {expr}" + (f", {msg}" if msg else "")
+            noop_reason = detect_noop_assert_reason(node)
+            category = classify_assertion_category("python_assert", "assert", expr, full_expr, noop_reason=noop_reason)
+            cat_label, _ = ASSERT_CATEGORY_META[category]
             key = (line, col, "python_assert")
             if key not in seen_spans:
                 seen_spans.add(key)
@@ -194,8 +577,11 @@ def extract_assertions_from_ast_node(func_node: ast.AST, rel_path: str) -> list[
                     "kind_label": "Python assert",
                     "matcher": "assert",
                     "target": expr,
-                    "expression": f"assert {expr}" + (f", {msg}" if msg else ""),
+                    "expression": full_expr,
                     "message": msg.strip("'\"") if msg else "",
+                    "category": category,
+                    "category_label": cat_label,
+                    "noop_reason": noop_reason,
                 })
         elif isinstance(node, ast.Call):
             is_exp, target, matcher = is_expect_call_chain(node)
@@ -203,6 +589,9 @@ def extract_assertions_from_ast_node(func_node: ast.AST, rel_path: str) -> list[
                 line = getattr(node, "lineno", 0)
                 col = getattr(node, "col_offset", 0)
                 full_expr = safe_unparse(node)
+                noop_reason = "Prázdné volání expect() bez cíle" if not target.strip() else ""
+                category = classify_assertion_category("playwright_expect", matcher, target, full_expr, noop_reason=noop_reason)
+                cat_label, _ = ASSERT_CATEGORY_META[category]
                 key = (line, col, "playwright_expect")
                 if key not in seen_spans:
                     seen_spans.add(key)
@@ -215,6 +604,9 @@ def extract_assertions_from_ast_node(func_node: ast.AST, rel_path: str) -> list[
                         "target": target,
                         "expression": full_expr,
                         "message": "",
+                        "category": category,
+                        "category_label": cat_label,
+                        "noop_reason": noop_reason,
                     })
                 continue
 
@@ -223,6 +615,8 @@ def extract_assertions_from_ast_node(func_node: ast.AST, rel_path: str) -> list[
                 line = getattr(node, "lineno", 0)
                 col = getattr(node, "col_offset", 0)
                 full_expr = safe_unparse(node)
+                category = classify_assertion_category("context_expect", matcher, target, full_expr)
+                cat_label, _ = ASSERT_CATEGORY_META[category]
                 key = (line, col, "context_expect")
                 if key not in seen_spans:
                     seen_spans.add(key)
@@ -235,10 +629,196 @@ def extract_assertions_from_ast_node(func_node: ast.AST, rel_path: str) -> list[
                         "target": target,
                         "expression": full_expr,
                         "message": "",
+                        "category": category,
+                        "category_label": cat_label,
+                        "noop_reason": "",
                     })
 
     assertions.sort(key=lambda a: (a["line"], a["expression"]))
     return assertions
+
+
+def classify_selector_resilience(method_name: str, selector: str) -> tuple[str, str, str]:
+    """
+    Klasifikuje lokátor na odolný vs. křehký:
+    Vrací (resilience: 'resilient'|'fragile', subtype, subtype_label).
+    """
+    if method_name == "get_by_test_id":
+        return "resilient", "test_id", "test-id (get_by_test_id)"
+    if method_name == "get_by_role":
+        return "resilient", "role", "role (get_by_role)"
+    if method_name in ("get_by_text", "get_by_label", "get_by_placeholder", "get_by_title", "get_by_alt_text"):
+        return "resilient", "text", f"text / label ({method_name})"
+
+    sel = (selector or "").strip()
+    sel_low = sel.lower()
+
+    # XPath detekce
+    if sel_low.startswith("xpath=") or sel.startswith("//") or sel.startswith("(//") or sel.startswith(".."):
+        return "fragile", "xpath", "XPath"
+
+    # Obsahuje data-test / data-testid
+    has_testid = "data-test" in sel_low or "data-testid" in sel_low
+    has_fragile_css = (
+        ":nth-child" in sel_low
+        or ":nth-of-type" in sel_low
+        or sel.count(">") >= 2
+    )
+    if has_testid and not has_fragile_css:
+        return "resilient", "test_id", "test-id (data-test / data-testid)"
+
+    if sel_low.startswith("role="):
+        return "resilient", "role", "role"
+    if sel_low.startswith("text="):
+        return "resilient", "text", "text"
+
+    # Ostatní CSS selektory (třídy, dlouhé CSS cesty, atributové selektory mimo data-test)
+    return "fragile", "css_fragile", "Křehké / dlouhé CSS"
+
+
+def extract_selector_string(arg_node: ast.AST | None) -> str:
+    """Extrahuje textovou reprezentaci selektoru z AST argumentu (řetězec nebo f-string)."""
+    if arg_node is None:
+        return ""
+    if isinstance(arg_node, ast.Constant) and isinstance(arg_node.value, str):
+        return arg_node.value
+    if isinstance(arg_node, ast.JoinedStr):
+        parts: list[str] = []
+        for v in arg_node.values:
+            if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                parts.append(v.value)
+            elif isinstance(v, ast.FormattedValue):
+                parts.append("{" + safe_unparse(v.value) + "}")
+        return "".join(parts)
+    return safe_unparse(arg_node)
+
+
+def scan_locators_and_waits(project_root: str) -> dict:
+    """
+    Naskenuje všechny soubory v `pages/` a `tests/` pro:
+    1. Kompletní evidenci lokátorů a jejich typů (odolné: test-id, role, text vs. křehké: CSS, XPath).
+    2. Lokátory použité přímo v testech mimo Page Object Model (`tests/test_*.py`).
+    3. Natvrdo zadaná čekání (`time.sleep`, `wait_for_timeout`, `asyncio.sleep`) v `tests/` i `pages/`.
+    """
+    locator_methods = {
+        "locator",
+        "get_by_role",
+        "get_by_text",
+        "get_by_test_id",
+        "get_by_label",
+        "get_by_placeholder",
+        "get_by_title",
+        "get_by_alt_text",
+        "query_selector",
+        "query_selector_all",
+        "wait_for_selector",
+        "eval_on_selector",
+        "eval_on_selector_all",
+    }
+
+    locators: list[dict] = []
+    direct_locators_in_tests: list[dict] = []
+    hardcoded_waits: list[dict] = []
+
+    for scope in ("pages", "tests"):
+        folder = os.path.join(project_root, scope)
+        if not os.path.exists(folder):
+            continue
+        for root, _, files in os.walk(folder):
+            for fname in sorted(files):
+                if not fname.endswith(".py") or fname == "__init__.py":
+                    continue
+                fpath = os.path.join(root, fname)
+                rel_path = os.path.relpath(fpath, project_root).replace("\\", "/")
+                source = read_file_safe(fpath)
+                try:
+                    tree = ast.parse(source, filename=fpath)
+                except SyntaxError:
+                    continue
+
+                is_test_file = scope == "tests" and fname.startswith("test_")
+
+                # Uložíme mapování line -> enclosing funkce pro přehledný kontext
+                func_ranges: list[tuple[int, int, str]] = []
+                for node in ast.walk(tree):
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        func_ranges.append((node.lineno, getattr(node, "end_lineno", node.lineno), node.name))
+
+                def _enclosing_func(lineno: int) -> str:
+                    matches = [name for start, end, name in func_ranges if start <= lineno <= end]
+                    return matches[-1] if matches else "<module>"
+
+                for node in ast.walk(tree):
+                    if not isinstance(node, ast.Call):
+                        continue
+                    line = getattr(node, "lineno", 0)
+                    call_src = safe_unparse(node.func)
+
+                    # A) Natvrdo zadaná čekání
+                    if (
+                        call_src.endswith("time.sleep")
+                        or call_src.endswith(".wait_for_timeout")
+                        or call_src.endswith("asyncio.sleep")
+                    ):
+                        hardcoded_waits.append({
+                            "file": rel_path,
+                            "line": line,
+                            "scope": scope,
+                            "context": _enclosing_func(line),
+                            "expression": safe_unparse(node),
+                        })
+
+                    # B) Lokátory
+                    if isinstance(node.func, ast.Attribute) and node.func.attr in locator_methods:
+                        method = node.func.attr
+                        selector = extract_selector_string(node.args[0] if node.args else None)
+                        resilience, subtype, subtype_label = classify_selector_resilience(method, selector)
+                        ctx = _enclosing_func(line)
+                        loc_entry = {
+                            "file": rel_path,
+                            "line": line,
+                            "scope": scope,
+                            "context": ctx,
+                            "method": method,
+                            "selector": selector or safe_unparse(node),
+                            "resilience": resilience,
+                            "subtype": subtype,
+                            "subtype_label": subtype_label,
+                            "expression": safe_unparse(node),
+                        }
+                        locators.append(loc_entry)
+
+                        if is_test_file:
+                            direct_locators_in_tests.append(loc_entry)
+
+    resilient = [l for l in locators if l["resilience"] == "resilient"]
+    fragile = [l for l in locators if l["resilience"] == "fragile"]
+    total_loc = len(locators)
+
+    by_subtype = {
+        "test_id": sum(1 for l in locators if l["subtype"] == "test_id"),
+        "role": sum(1 for l in locators if l["subtype"] == "role"),
+        "text": sum(1 for l in locators if l["subtype"] == "text"),
+        "css_fragile": sum(1 for l in locators if l["subtype"] == "css_fragile"),
+        "xpath": sum(1 for l in locators if l["subtype"] == "xpath"),
+    }
+
+    return {
+        "locators": locators,
+        "fragile_locators": fragile,
+        "direct_locators_in_tests": direct_locators_in_tests,
+        "hardcoded_waits": hardcoded_waits,
+        "stats": {
+            "total": total_loc,
+            "resilient": len(resilient),
+            "fragile": len(fragile),
+            "resilient_pct": round((len(resilient) / total_loc) * 100, 1) if total_loc else 100.0,
+            "fragile_pct": round((len(fragile) / total_loc) * 100, 1) if total_loc else 0.0,
+            "by_subtype": by_subtype,
+            "direct_in_tests": len(direct_locators_in_tests),
+            "hardcoded_waits": len(hardcoded_waits),
+        },
+    }
 
 
 def scan_page_object_assertions(project_root: str) -> dict[str, list[dict]]:
@@ -286,7 +866,11 @@ def detect_quality_flags(func_node: ast.FunctionDef, direct_assertions: list[dic
     flags: list[dict] = []
 
     if not direct_assertions and not po_assertions:
-        flags.append({"level": "error", "text": "Test neobsahuje žádný assert ani expect!"})
+        flags.append({"level": "error", "text": "Test bez ověření (neobsahuje žádný assert ani expect)"})
+
+    for a in direct_assertions:
+        if a.get("noop_reason"):
+            flags.append({"level": "error", "text": f"Nic neověřující assert (L{a['line']}): {a['noop_reason']}"})
 
     has_conditional_assert = False
     has_fixed_wait = False
@@ -448,6 +1032,9 @@ def extract_page_object_calls(func_node: ast.AST, po_method_map: dict[str, list[
                     "target": f"{po_entry['class_name']}.{method_name}() -> {po_a['target']}",
                     "expression": f"{receiver}.{method_name}()  ⟶  {po_a['expression']}",
                     "message": f"Zapouzdřeno v {po_entry['file']}:L{po_a['line']}",
+                    "category": po_a.get("category", "ui_state"),
+                    "category_label": po_a.get("category_label", "Viditelnost / Stav UI"),
+                    "noop_reason": po_a.get("noop_reason", ""),
                 })
 
     indirect_assertions.sort(key=lambda a: (a["line"], a["po_line"]))
@@ -507,6 +1094,7 @@ def collect_project_inventory(project_root: str) -> dict:
             flags = detect_quality_flags(func_node, direct_asserts, po_asserts)
 
             test_id = f"{rel_path}::{class_name}::{func_node.name}" if class_name else f"{rel_path}::{func_node.name}"
+            polarity = classify_test_polarity(func_node.name, doc)
 
             test_record = {
                 "id": test_id,
@@ -518,6 +1106,8 @@ def collect_project_inventory(project_root: str) -> dict:
                 "end_line": getattr(func_node, "end_lineno", func_node.lineno),
                 "us_id": meta["us_id"],
                 "tc_id": meta["tc_id"],
+                "polarity": polarity,
+                "polarity_label": "Pozitivní" if polarity == "positive" else "Negativní / Hraniční",
                 "summary": meta["summary"],
                 "steps": meta["steps"],
                 "expected": meta["expected"],
@@ -607,23 +1197,219 @@ def collect_project_inventory(project_root: str) -> dict:
     total_flags = sum(len(t["flags"]) for t in all_tests)
     error_flags = sum(1 for t in all_tests for fl in t["flags"] if fl["level"] == "error")
 
+    # Rozdělení assertů do kategorií
+    category_counts = {cid: 0 for cid, _, _ in ASSERT_CATEGORIES}
+    for a in all_assertions:
+        cat = a.get("category", "business")
+        category_counts[cat] = category_counts.get(cat, 0) + 1
+
+    total_a = len(all_assertions)
+    category_breakdown = [
+        {
+            "id": cid,
+            "label": label,
+            "css": css,
+            "count": category_counts.get(cid, 0),
+            "pct": round((category_counts.get(cid, 0) / total_a) * 100, 1) if total_a else 0.0,
+        }
+        for cid, label, css in ASSERT_CATEGORIES
+    ]
+
+    # Asserty, které nic neověřují & testy bez ověření
+    noop_asserts = [
+        {
+            "file": a["test_file"],
+            "line": a["line"],
+            "test_name": a["test_name"],
+            "expression": a["expression"],
+            "reason": a["noop_reason"],
+        }
+        for a in all_assertions
+        if a.get("noop_reason")
+    ]
+    tests_without_asserts = [
+        {
+            "file": t["rel_path"],
+            "line": t["line"],
+            "test_name": t["name"],
+            "us_id": t["us_id"],
+        }
+        for t in all_tests
+        if t["total_assertions"] == 0
+    ]
+
+    # Lokátory (odolné vs. křehké), přímé lokátory v testech a tvrdá čekání
+    loc_wait_audit = scan_locators_and_waits(project_root)
+
+    # Pokrytí (jádro): User Stories (plně / částečně / chybí test / mimo rozsah), pozitivní vs. negativní, kritické scénáře
+    manual_tc_counts = scan_manual_tc_counts(project_root)
+    tests_by_us: dict[str, list[dict]] = {}
+    for t in all_tests:
+        tests_by_us.setdefault(t["us_id"], []).append(t)
+
+    story_coverage: list[dict] = []
+    for us_def in USER_STORY_CATALOG:
+        us_id = us_def["id"]
+        us_tests = tests_by_us.get(us_id, [])
+        manual_tc = manual_tc_counts.get(us_id, 0)
+        pos_cnt = sum(1 for t in us_tests if t["polarity"] == "positive")
+        neg_cnt = sum(1 for t in us_tests if t["polarity"] == "negative")
+        assert_cnt = sum(t["total_assertions"] for t in us_tests)
+
+        if us_def.get("out_of_scope"):
+            status = "out_of_scope"
+            status_note = us_def.get("scope_reason", "Mimo rozsah E2E testování")
+        elif len(us_tests) == 0:
+            status = "missing"
+            status_note = "Chybí automatizovaný test"
+        elif manual_tc > 0 and len(us_tests) >= manual_tc:
+            status = "full"
+            status_note = f"Pokryty všechny manuální TC ({manual_tc}/{manual_tc})"
+        elif manual_tc > 0 and len(us_tests) < manual_tc:
+            status = "partial"
+            status_note = f"Pokryto jen {len(us_tests)} z {manual_tc} manuálních TC"
+        elif len(us_tests) >= 2:
+            status = "full"
+            status_note = f"{len(us_tests)} automatizované testy (pozitivní: {pos_cnt}, negativní: {neg_cnt})"
+        else:
+            status = "partial"
+            status_note = "Pouze 1 základní test bez samostatné sady manuálních TC / negativních scénářů"
+
+        st_label, st_css, st_icon = COVERAGE_STATUS_META[status]
+        story_coverage.append({
+            "id": us_id,
+            "title": us_def["title"],
+            "module": us_def["module"],
+            "critical": us_def["critical"],
+            "out_of_scope": us_def["out_of_scope"],
+            "status": status,
+            "status_label": st_label,
+            "status_css": st_css,
+            "status_icon": st_icon,
+            "status_note": status_note,
+            "manual_tc_count": manual_tc,
+            "at_count": len(us_tests),
+            "positive_count": pos_cnt,
+            "negative_count": neg_cnt,
+            "assert_count": assert_cnt,
+            "tests": [
+                {
+                    "file": t["file"],
+                    "rel_path": t["rel_path"],
+                    "name": t["name"],
+                    "line": t["line"],
+                    "tc_id": t["tc_id"],
+                    "polarity": t["polarity"],
+                    "polarity_label": t["polarity_label"],
+                    "total_assertions": t["total_assertions"],
+                }
+                for t in us_tests
+            ],
+        })
+
+    cov_by_id = {c["id"]: c for c in story_coverage}
+    status_counts = {
+        "full": sum(1 for c in story_coverage if c["status"] == "full"),
+        "partial": sum(1 for c in story_coverage if c["status"] == "partial"),
+        "missing": sum(1 for c in story_coverage if c["status"] == "missing"),
+        "out_of_scope": sum(1 for c in story_coverage if c["status"] == "out_of_scope"),
+    }
+    in_scope_total = len([c for c in story_coverage if not c["out_of_scope"]])
+
+    positive_tests_count = sum(1 for t in all_tests if t["polarity"] == "positive")
+    negative_tests_count = sum(1 for t in all_tests if t["polarity"] == "negative")
+    tests_total = len(all_tests)
+    positive_pct = round((positive_tests_count / tests_total) * 100, 1) if tests_total else 0.0
+    negative_pct = round((negative_tests_count / tests_total) * 100, 1) if tests_total else 0.0
+
+    # Kritické byznysové scénáře
+    critical_scenarios: list[dict] = []
+    for cbs in CRITICAL_BUSINESS_SCENARIOS:
+        linked_stories = [cov_by_id[uid] for uid in cbs["us_ids"] if uid in cov_by_id]
+        linked_tests = [t for st in linked_stories for t in st["tests"]]
+        linked_asserts = sum(st["assert_count"] for st in linked_stories)
+        statuses = {st["status"] for st in linked_stories}
+        if not linked_tests or statuses == {"missing"}:
+            cbs_status = "missing"
+        elif statuses == {"full"}:
+            cbs_status = "full"
+        else:
+            cbs_status = "partial"
+        st_label, st_css, st_icon = COVERAGE_STATUS_META[cbs_status]
+        critical_scenarios.append({
+            "id": cbs["id"],
+            "name": cbs["name"],
+            "description": cbs["description"],
+            "us_ids": cbs["us_ids"],
+            "status": cbs_status,
+            "status_label": st_label,
+            "status_css": st_css,
+            "status_icon": st_icon,
+            "tests_count": len(linked_tests),
+            "positive_count": sum(1 for t in linked_tests if t["polarity"] == "positive"),
+            "negative_count": sum(1 for t in linked_tests if t["polarity"] == "negative"),
+            "asserts_count": linked_asserts,
+            "tests": linked_tests,
+        })
+
     return {
         "generated_at": datetime.now().strftime("%d.%m.%Y %H:%M:%S"),
         "generated_iso": datetime.now().isoformat(),
         "git": get_git_info(project_root),
         "summary": {
             "files_count": len(files_inventory),
-            "tests_count": len(all_tests),
+            "tests_count": tests_total,
             "direct_asserts": direct_total,
             "playwright_expects": playwright_expects,
             "python_asserts": python_asserts,
             "context_expects": context_expects,
             "po_asserts": po_asserts_total,
-            "total_asserts": len(all_assertions),
-            "avg_asserts_per_test": round(len(all_assertions) / len(all_tests), 2) if all_tests else 0.0,
+            "total_asserts": total_a,
+            "avg_asserts_per_test": round(total_a / tests_total, 2) if tests_total else 0.0,
             "us_count": len([u for u in us_list if u["us_id"] != "Nezařazeno"]),
+            "us_in_scope_total": in_scope_total,
+            "us_full": status_counts["full"],
+            "us_partial": status_counts["partial"],
+            "us_missing": status_counts["missing"],
+            "us_out_of_scope": status_counts["out_of_scope"],
+            "positive_tests": positive_tests_count,
+            "negative_tests": negative_tests_count,
+            "positive_pct": positive_pct,
+            "negative_pct": negative_pct,
+            "critical_total": len(critical_scenarios),
+            "critical_full": sum(1 for c in critical_scenarios if c["status"] == "full"),
+            "critical_partial": sum(1 for c in critical_scenarios if c["status"] == "partial"),
+            "critical_missing": sum(1 for c in critical_scenarios if c["status"] == "missing"),
             "total_flags": total_flags,
             "error_flags": error_flags,
+            "noop_asserts_count": len(noop_asserts),
+            "tests_without_asserts_count": len(tests_without_asserts),
+            "hardcoded_waits_count": loc_wait_audit["stats"]["hardcoded_waits"],
+            "direct_locators_in_tests_count": loc_wait_audit["stats"]["direct_in_tests"],
+            "locators_total": loc_wait_audit["stats"]["total"],
+            "locators_resilient": loc_wait_audit["stats"]["resilient"],
+            "locators_fragile": loc_wait_audit["stats"]["fragile"],
+            "locators_resilient_pct": loc_wait_audit["stats"]["resilient_pct"],
+            "locators_fragile_pct": loc_wait_audit["stats"]["fragile_pct"],
+        },
+        "coverage": {
+            "stories": story_coverage,
+            "status_counts": status_counts,
+            "critical_scenarios": critical_scenarios,
+            "positive_tests": positive_tests_count,
+            "negative_tests": negative_tests_count,
+            "positive_pct": positive_pct,
+            "negative_pct": negative_pct,
+        },
+        "quality": {
+            "category_breakdown": category_breakdown,
+            "noop_asserts": noop_asserts,
+            "tests_without_asserts": tests_without_asserts,
+            "hardcoded_waits": loc_wait_audit["hardcoded_waits"],
+            "direct_locators_in_tests": loc_wait_audit["direct_locators_in_tests"],
+            "locators": loc_wait_audit["locators"],
+            "fragile_locators": loc_wait_audit["fragile_locators"],
+            "locator_stats": loc_wait_audit["stats"],
         },
         "files": files_inventory,
         "tests": all_tests,
@@ -647,6 +1433,123 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         f'<option value="{html.escape(u["us_id"])}">{html.escape(u["us_id"])} ({u["tests"]} testů / {u["total_asserts"]} assertů)</option>'
         for u in inventory["us_breakdown"]
     )
+    q = inventory["quality"]
+    loc_stats = q["locator_stats"]
+    sub = loc_stats["by_subtype"]
+
+    category_options = "\n".join(
+        f'<option value="{html.escape(c["id"])}">{html.escape(c["label"])} ({c["count"]})</option>'
+        for c in q["category_breakdown"]
+    )
+
+    # Vizuální pruh rozdělení kategorií assertů
+    cat_segments = "".join(
+        f'<div class="bar-seg {c["css"]}" style="width:{c["pct"]}%" title="{html.escape(c["label"])}: {c["count"]} ({c["pct"]} %)"></div>'
+        for c in q["category_breakdown"]
+        if c["count"] > 0
+    )
+    cat_legend = "".join(
+        f'<span class="cat-chip {c["css"]}-chip">'
+        f'<span class="dot {c["css"]}"></span>'
+        f'{html.escape(c["label"])}: <strong>{c["count"]}</strong> ({c["pct"]} %)'
+        f"</span>"
+        for c in q["category_breakdown"]
+    )
+
+    # Kvalita testů: tabulky nálezů
+    noop_rows = "".join(
+        f'<tr><td><code>{html.escape(x["file"])}:L{x["line"]}</code></td>'
+        f'<td><code>{html.escape(x["test_name"])}</code></td>'
+        f'<td><code>{html.escape(x["expression"])}</code></td>'
+        f'<td>{html.escape(x["reason"])}</td></tr>'
+        for x in q["noop_asserts"]
+    )
+    empty_test_rows = "".join(
+        f'<tr><td><code>{html.escape(x["file"])}:L{x["line"]}</code></td>'
+        f'<td><span class="pill pill-us">{html.escape(x["us_id"])}</span></td>'
+        f'<td><code>{html.escape(x["test_name"])}</code></td></tr>'
+        for x in q["tests_without_asserts"]
+    )
+    wait_rows = "".join(
+        f'<tr><td><code>{html.escape(x["file"])}:L{x["line"]}</code></td>'
+        f'<td>{html.escape(x["scope"])}</td>'
+        f'<td><code>{html.escape(x["context"])}</code></td>'
+        f'<td><code>{html.escape(x["expression"])}</code></td></tr>'
+        for x in q["hardcoded_waits"]
+    )
+    direct_loc_rows = "".join(
+        f'<tr><td><code>{html.escape(x["file"])}:L{x["line"]}</code></td>'
+        f'<td><code>{html.escape(x["context"])}</code></td>'
+        f'<td><code>{html.escape(x["method"])}</code></td>'
+        f'<td><code>{html.escape(x["selector"])}</code></td></tr>'
+        for x in q["direct_locators_in_tests"]
+    )
+    fragile_loc_rows = "".join(
+        f'<tr><td><code>{html.escape(x["file"])}:L{x["line"]}</code></td>'
+        f'<td>{html.escape(x["scope"])}</td>'
+        f'<td><code>{html.escape(x["context"])}</code></td>'
+        f'<td><span class="badge badge-fragile">{html.escape(x["subtype_label"])}</span></td>'
+        f'<td><code>{html.escape(x["selector"])}</code></td></tr>'
+        for x in q["fragile_locators"]
+    )
+
+    # Pokrytí (jádro): stavy US, poměr pozitivních/negativních, kritické scénáře, konkrétní testy u každé US
+    cov = inventory["coverage"]
+    total_catalog = len(cov["stories"]) or 1
+    us_full_pct = round((s["us_full"] / total_catalog) * 100, 1)
+    us_partial_pct = round((s["us_partial"] / total_catalog) * 100, 1)
+    us_missing_pct = round((s["us_missing"] / total_catalog) * 100, 1)
+    us_oos_pct = round((s["us_out_of_scope"] / total_catalog) * 100, 1)
+
+    critical_cards_html = "".join(
+        f'<div class="cbs-card">'
+        f'<div class="cbs-top">'
+        f'<span class="pill pill-us">{html.escape(c["id"])}</span>'
+        f'<span class="pill {c["status_css"]}">{c["status_icon"]} {html.escape(c["status_label"])}</span>'
+        f"</div>"
+        f'<div class="cbs-name">{html.escape(c["name"])}</div>'
+        f'<div class="cbs-desc">{html.escape(c["description"])}</div>'
+        f'<div class="cbs-meta">'
+        f'<span>US: <strong>{html.escape(", ".join(c["us_ids"]))}</strong></span> · '
+        f'<span>Testy: <strong>{c["tests_count"]}</strong> (+{c["positive_count"]} / -{c["negative_count"]})</span> · '
+        f'<span>Asserty: <strong>{c["asserts_count"]}</strong></span>'
+        f"</div>"
+        f"</div>"
+        for c in cov["critical_scenarios"]
+    )
+
+    story_matrix_rows: list[str] = []
+    for st in cov["stories"]:
+        crit_badge = (
+            '<span class="pill pill-crit">Kritická</span>'
+            if st["critical"]
+            else ('<span class="pill cov-oos">Mimo rozsah</span>' if st["out_of_scope"] else '<span class="pill pill-neutral">Standardní</span>')
+        )
+        if st["tests"]:
+            test_items_html = "".join(
+                f'<li>'
+                f'<span class="pill {"pol-pos" if t["polarity"] == "positive" else "pol-neg"}">{html.escape("+" if t["polarity"] == "positive" else "−")}</span> '
+                f'<code>{html.escape(t["file"])}::{html.escape(t["name"])}</code> '
+                f'<span class="muted">(L{t["line"]}, {t["total_assertions"]} assertů)</span>'
+                f"</li>"
+                for t in st["tests"]
+            )
+            concrete_tests_html = f'<ul class="us-tests-list">{test_items_html}</ul>'
+        else:
+            concrete_tests_html = f'<span class="muted">{html.escape(st["status_note"])}</span>'
+
+        story_matrix_rows.append(
+            f'<tr data-cov-status="{html.escape(st["status"])}">'
+            f'<td><strong>{html.escape(st["id"])}</strong><br>{crit_badge}</td>'
+            f'<td><div><strong>{html.escape(st["title"])}</strong></div>'
+            f'<div class="muted" style="font-size:0.78rem;">{html.escape(st["module"])} · {html.escape(st["status_note"])}</div></td>'
+            f'<td><span class="pill {st["status_css"]}">{st["status_icon"]} {html.escape(st["status_label"])}</span></td>'
+            f'<td class="num">{st["manual_tc_count"]}</td>'
+            f'<td class="num"><strong>{st["at_count"]}</strong><br><span class="muted" style="font-size:0.74rem;">+{st["positive_count"]} / −{st["negative_count"]}</span></td>'
+            f'<td class="num">{st["assert_count"]}</td>'
+            f'<td>{concrete_tests_html}</td>'
+            f"</tr>"
+        )
 
     # 1. Karty souborů a testů
     file_blocks: list[str] = []
@@ -655,6 +1558,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         for t in fobj["tests"]:
             all_t_asserts = t["direct_assertions"] + t["po_assertions"]
             kinds_set = sorted({a["kind"] for a in all_t_asserts})
+            cats_set = sorted({a.get("category", "business") for a in all_t_asserts})
             has_flags = "true" if t["flags"] else "false"
 
             flags_html = ""
@@ -686,10 +1590,13 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
                 }.get(a["kind"], "badge-assert")
 
                 msg_cell = html.escape(a["message"]) if a["message"] else '<span class="muted">—</span>'
+                cat_id = a.get("category", "business")
+                cat_lbl, cat_css = ASSERT_CATEGORY_META.get(cat_id, ("Byznysové pravidlo / API / Data", "cat-business"))
                 assert_rows.append(
-                    f'<tr data-kind="{html.escape(a["kind"])}">'
+                    f'<tr data-kind="{html.escape(a["kind"])}" data-cat="{html.escape(cat_id)}">'
                     f'<td class="col-line">L{a["line"]}</td>'
                     f'<td><span class="badge {badge_cls}">{html.escape(a["kind_label"])}</span></td>'
+                    f'<td><span class="badge {cat_css}-badge">{html.escape(cat_lbl)}</span></td>'
                     f'<td class="col-matcher"><code>{html.escape(a["matcher"])}</code></td>'
                     f'<td class="col-expr"><code>{html.escape(a["expression"])}</code></td>'
                     f'<td class="col-msg">{msg_cell}</td>'
@@ -699,7 +1606,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
             if assert_rows:
                 table_html = (
                     '<table class="assert-table">'
-                    "<thead><tr><th>Řádek</th><th>Typ</th><th>Matcher</th><th>Výraz kontroly</th><th>Zpráva / Zdroj</th></tr></thead>"
+                    "<thead><tr><th>Řádek</th><th>Typ</th><th>Kategorie</th><th>Matcher</th><th>Výraz kontroly</th><th>Zpráva / Zdroj</th></tr></thead>"
                     f"<tbody>{''.join(assert_rows)}</tbody>"
                     "</table>"
                 )
@@ -708,6 +1615,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
 
             tc_badge = f'<span class="pill pill-tc">{html.escape(t["tc_id"])}</span>' if t["tc_id"] else ""
             us_badge = f'<span class="pill pill-us">{html.escape(t["us_id"])}</span>'
+            pol_badge = f'<span class="pill {"pol-pos" if t["polarity"] == "positive" else "pol-neg"}">{html.escape(t["polarity_label"])}</span>'
             direct_cnt = len(t["direct_assertions"])
             po_cnt = len(t["po_assertions"])
             cnt_label = f"{direct_cnt} přímých" + (f" + {po_cnt} PO" if po_cnt else "")
@@ -728,11 +1636,12 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
                 f'data-file="{html.escape(t["file"])}" '
                 f'data-us="{html.escape(t["us_id"])}" '
                 f'data-kinds="{html.escape(",".join(kinds_set))}" '
+                f'data-cats="{html.escape(",".join(cats_set))}" '
                 f'data-flagged="{has_flags}" '
                 f'data-search="{html.escape(search_blob)}">'
                 f"<summary>"
                 f'<div class="test-summary-left">'
-                f'{us_badge}{tc_badge}'
+                f'{us_badge}{tc_badge}{pol_badge}'
                 f'<span class="test-name">{html.escape(t["name"])}</span>'
                 f'<span class="line-ref">{html.escape(t["rel_path"])}:L{t["line"]}</span>'
                 f"</div>"
@@ -773,16 +1682,20 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
             "context_expect": "badge-context",
             "po_assert": "badge-po",
         }.get(a["kind"], "badge-assert")
-        search_txt = f"{a['test_file']} {a['test_name']} {a['us_id']} {a['tc_id']} {a['matcher']} {a['expression']} {a['message']}".lower()
+        cat_id = a.get("category", "business")
+        cat_lbl, cat_css = ASSERT_CATEGORY_META.get(cat_id, ("Byznysové pravidlo / API / Data", "cat-business"))
+        search_txt = f"{a['test_file']} {a['test_name']} {a['us_id']} {a['tc_id']} {a['matcher']} {cat_lbl} {a['expression']} {a['message']}".lower()
         flat_rows.append(
             f'<tr class="flat-row" data-file="{html.escape(a["test_file"])}" '
             f'data-us="{html.escape(a["us_id"])}" data-kind="{html.escape(a["kind"])}" '
+            f'data-cat="{html.escape(cat_id)}" '
             f'data-search="{html.escape(search_txt)}">'
             f"<td>{idx}</td>"
             f'<td><span class="pill pill-us">{html.escape(a["us_id"])}</span></td>'
             f'<td><code>{html.escape(a["test_file"])}:L{a["line"]}</code></td>'
             f'<td><code>{html.escape(a["test_name"])}</code></td>'
             f'<td><span class="badge {badge_cls}">{html.escape(a["kind_label"])}</span></td>'
+            f'<td><span class="badge {cat_css}-badge">{html.escape(cat_lbl)}</span></td>'
             f'<td><code>{html.escape(a["expression"])}</code></td>'
             f"</tr>"
         )
@@ -870,14 +1783,37 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
     }}
     .live-box {{
       display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.84rem;
+      max-width: 760px;
+    }}
+    .live-row {{
+      display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      background: rgba(15, 23, 42, 0.75);
+    }}
+    .run-log-bar {{
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(51, 65, 85, 0.8);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }}
+    .run-log-bar code {{
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.9);
+      padding: 2px 7px;
+      border-radius: 6px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.85rem;
     }}
     .pulse {{
       width: 10px;
@@ -1130,6 +2066,161 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
     .badge-assert {{ background: rgba(56, 189, 248, 0.16); color: var(--accent); }}
     .badge-context {{ background: rgba(245, 158, 11, 0.16); color: var(--warn); }}
     .badge-po {{ background: rgba(167, 139, 250, 0.16); color: var(--purple); }}
+    .badge-fragile {{ background: rgba(239, 68, 68, 0.2); color: #fca5a5; }}
+    .badge-resilient {{ background: rgba(34, 197, 94, 0.16); color: var(--ok); }}
+
+    .cat-business, .cat-business-badge {{ background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }}
+    .cat-text, .cat-text-badge {{ background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }}
+    .cat-nav, .cat-nav-badge {{ background: rgba(245, 158, 11, 0.2); color: #fcd34d; }}
+    .cat-auth, .cat-auth-badge {{ background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }}
+    .cat-ui, .cat-ui-badge {{ background: rgba(45, 212, 191, 0.2); color: #5eead4; }}
+    .cat-noop, .cat-noop-badge {{ background: rgba(239, 68, 68, 0.24); color: #fca5a5; }}
+
+    .bar-seg.cat-business {{ background: #38bdf8; }}
+    .bar-seg.cat-text {{ background: #a78bfa; }}
+    .bar-seg.cat-nav {{ background: #f59e0b; }}
+    .bar-seg.cat-auth {{ background: #f472b6; }}
+    .bar-seg.cat-ui {{ background: #2dd4bf; }}
+    .bar-seg.cat-noop {{ background: #ef4444; }}
+    .bar-seg.loc-resilient {{ background: #22c55e; }}
+    .bar-seg.loc-fragile {{ background: #ef4444; }}
+
+    .quality-panel {{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }}
+    .quality-panel h2 {{
+      margin: 0 0 14px 0;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }}
+    .quality-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }}
+    .q-box {{
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }}
+    .q-title {{
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }}
+    .q-val {{
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }}
+    .q-val.ok {{ color: var(--ok); }}
+    .q-val.warn {{ color: var(--warn); }}
+    .q-val.err {{ color: var(--err); }}
+    .q-sub {{ font-size: 0.78rem; color: var(--muted); margin-top: 3px; }}
+
+    .stacked-bar {{
+      display: flex;
+      height: 12px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      margin: 8px 0 10px;
+    }}
+    .cat-legend {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }}
+    .cat-chip {{
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+    }}
+    .dot {{
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }}
+    .dot.cat-business {{ background: #38bdf8; }}
+    .dot.cat-text {{ background: #a78bfa; }}
+    .dot.cat-nav {{ background: #f59e0b; }}
+    .dot.cat-auth {{ background: #f472b6; }}
+    .dot.cat-ui {{ background: #2dd4bf; }}
+    .dot.cat-noop {{ background: #ef4444; }}
+    .dot.loc-resilient {{ background: #22c55e; }}
+    .dot.loc-fragile {{ background: #ef4444; }}
+    .ok-banner {{
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }}
+    .cov-full {{ background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }}
+    .cov-partial {{ background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }}
+    .cov-missing {{ background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }}
+    .cov-oos {{ background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }}
+    .pill-crit {{ background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }}
+    .pol-pos {{ background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }}
+    .pol-neg {{ background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }}
+
+    .bar-seg.cov-full, .dot.cov-full {{ background: #22c55e; }}
+    .bar-seg.cov-partial, .dot.cov-partial {{ background: #f59e0b; }}
+    .bar-seg.cov-missing, .dot.cov-missing {{ background: #ef4444; }}
+    .bar-seg.cov-oos, .dot.cov-oos {{ background: #64748b; }}
+    .bar-seg.pol-pos, .dot.pol-pos {{ background: #22c55e; }}
+    .bar-seg.pol-neg, .dot.pol-neg {{ background: #f59e0b; }}
+
+    .cbs-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }}
+    .cbs-card {{
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }}
+    .cbs-top {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }}
+    .cbs-name {{ font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }}
+    .cbs-desc {{ font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }}
+    .cbs-meta {{ font-size: 0.78rem; color: #cbd5e1; }}
+    .us-tests-list {{
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }}
+    .us-tests-list li {{ font-size: 0.79rem; }}
     .muted {{ color: var(--muted); }}
     .empty-assert {{
       padding: 12px;
@@ -1156,14 +2247,20 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
           Sub-agent <strong>test-assert-auditor</strong> · Automaticky udržovaný AST přehled všech testů, Playwright <code>expect()</code>, Python <code>assert</code> i zapouzdřených Page Object kontrol.
         </div>
       </div>
-      <div class="live-box">
-        <span class="pulse" title="Auto-refresh aktivní"></span>
-        <span><strong>Auto-refresh:</strong> {refresh_seconds} s (<span id="countdown">{refresh_seconds}</span> s)</span>
-        <span>·</span>
-        <span><strong>Aktualizováno:</strong> {html.escape(inventory["generated_at"])}</span>
-        <span>·</span>
-        <span><strong>Git:</strong> <code>{html.escape(git["branch"])}@{html.escape(git["commit"])}</code></span>
-        {dirty_badge}
+      <div class="live-box" data-section="report-header-meta">
+        <div class="live-row">
+          <span class="pulse" title="Auto-refresh aktivní"></span>
+          <span><strong>Datum a čas aktualizace přehledu:</strong> <time id="updatedAt" datetime="{html.escape(inventory["generated_iso"])}">{html.escape(inventory["generated_at"])}</time></span>
+          <span>·</span>
+          <span><strong>Auto-refresh:</strong> {refresh_seconds} s (<span id="countdown">{refresh_seconds}</span> s)</span>
+          <span>·</span>
+          <span><strong>Git:</strong> <code>{html.escape(git["branch"])}@{html.escape(git["commit"])}</code></span>
+          {dirty_badge}
+        </div>
+        <div class="run-log-bar" data-section="last-run-log">
+          <strong>Poslední záznam z <code>{html.escape(inventory["run_log"]["path"])}</code>:</strong>
+          <code id="lastRunLogEntry">{html.escape(inventory["run_log"]["last_entry"])}</code>
+        </div>
       </div>
     </div>
   </header>
@@ -1202,6 +2299,107 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       </div>
     </section>
 
+    <section class="quality-panel" data-section="test-quality-core">
+      <h2>🛡️ Kvalita testů (jádro)</h2>
+      <div class="quality-grid">
+        <div class="q-box">
+          <div class="q-title">Asserty, které nic neověřují / testy bez ověření</div>
+          <div class="q-val {"ok" if (s["noop_asserts_count"] + s["tests_without_asserts_count"]) == 0 else "err"}">{s["noop_asserts_count"] + s["tests_without_asserts_count"]}</div>
+          <div class="q-sub">prázdné / x==x / True: <strong>{s["noop_asserts_count"]}</strong> · testy bez assertu: <strong>{s["tests_without_asserts_count"]}</strong></div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">Natvrdo zadaná čekání</div>
+          <div class="q-val {"ok" if s["hardcoded_waits_count"] == 0 else "err"}">{s["hardcoded_waits_count"]}</div>
+          <div class="q-sub"><code>time.sleep</code> / <code>wait_for_timeout</code> (tests/ i pages/)</div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">Lokátory přímo v testech mimo POM</div>
+          <div class="q-val {"ok" if s["direct_locators_in_tests_count"] == 0 else "err"}">{s["direct_locators_in_tests_count"]}</div>
+          <div class="q-sub">přímá volání <code>page.locator</code> / <code>get_by_*</code> v <code>tests/</code></div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">Odolné vs. křehké lokátory ({s["locators_total"]} celkem)</div>
+          <div class="q-val {"ok" if s["locators_fragile"] == 0 else "warn"}">{s["locators_resilient"]} / {s["locators_fragile"]}</div>
+          <div class="q-sub">odolné: <strong>{s["locators_resilient_pct"]} %</strong> (test-id {sub["test_id"]}, role {sub["role"]}, text {sub["text"]}) · křehké: <strong>{s["locators_fragile_pct"]} %</strong> (CSS {sub["css_fragile"]}, XPath {sub["xpath"]})</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="q-title">Rozdělení assertů do kategorií ({s["total_asserts"]} celkem)</div>
+        <div class="stacked-bar">{cat_segments}</div>
+        <div class="cat-legend">{cat_legend}</div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <div class="q-title">Poměr odolných a křehkých lokátorů v projektu</div>
+        <div class="stacked-bar">
+          <div class="bar-seg loc-resilient" style="width:{s["locators_resilient_pct"]}%" title="Odolné lokátory: {s["locators_resilient"]} ({s["locators_resilient_pct"]} %)"></div>
+          <div class="bar-seg loc-fragile" style="width:{s["locators_fragile_pct"]}%" title="Křehké lokátory: {s["locators_fragile"]} ({s["locators_fragile_pct"]} %)"></div>
+        </div>
+        <div class="cat-legend">
+          <span class="cat-chip"><span class="dot loc-resilient"></span>Odolné – test-id: <strong>{sub["test_id"]}</strong></span>
+          <span class="cat-chip"><span class="dot loc-resilient"></span>Odolné – role: <strong>{sub["role"]}</strong></span>
+          <span class="cat-chip"><span class="dot loc-resilient"></span>Odolné – text/label: <strong>{sub["text"]}</strong></span>
+          <span class="cat-chip"><span class="dot loc-fragile"></span>Křehké – dlouhé/křehké CSS: <strong>{sub["css_fragile"]}</strong></span>
+          <span class="cat-chip"><span class="dot loc-fragile"></span>Křehké – XPath: <strong>{sub["xpath"]}</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="quality-panel" data-section="coverage-core">
+      <h2>🎯 Pokrytí (jádro)</h2>
+      <div class="quality-grid">
+        <div class="q-box">
+          <div class="q-title">User Stories – stavy pokrytí</div>
+          <div class="q-val ok">{s["us_full"]} plně · {s["us_partial"]} částečně</div>
+          <div class="q-sub">chybí test: <strong>{s["us_missing"]}</strong> · mimo rozsah: <strong>{s["us_out_of_scope"]}</strong> (celkem {len(cov["stories"])} položek)</div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">Poměr pozitivních a negativních testů</div>
+          <div class="q-val">{s["positive_tests"]} / {s["negative_tests"]}</div>
+          <div class="q-sub">pozitivní: <strong>{s["positive_pct"]} %</strong> · negativní / hraniční: <strong>{s["negative_pct"]} %</strong></div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">Kritické byznysové scénáře ({s["critical_total"]})</div>
+          <div class="q-val {"ok" if s["critical_missing"] == 0 else "err"}">{s["critical_full"]} plně · {s["critical_partial"]} částečně</div>
+          <div class="q-sub">nepokryté kritické scénáře: <strong>{s["critical_missing"]}</strong></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="q-title">Rozdělení User Stories podle stavu</div>
+        <div class="stacked-bar">
+          <div class="bar-seg cov-full" style="width:{us_full_pct}%" title="Plně: {s['us_full']} ({us_full_pct} %)"></div>
+          <div class="bar-seg cov-partial" style="width:{us_partial_pct}%" title="Částečně: {s['us_partial']} ({us_partial_pct} %)"></div>
+          <div class="bar-seg cov-missing" style="width:{us_missing_pct}%" title="Chybí test: {s['us_missing']} ({us_missing_pct} %)"></div>
+          <div class="bar-seg cov-oos" style="width:{us_oos_pct}%" title="Mimo rozsah: {s['us_out_of_scope']} ({us_oos_pct} %)"></div>
+        </div>
+        <div class="cat-legend">
+          <span class="cat-chip"><span class="dot cov-full"></span>Plně: <strong>{s["us_full"]}</strong></span>
+          <span class="cat-chip"><span class="dot cov-partial"></span>Částečně: <strong>{s["us_partial"]}</strong></span>
+          <span class="cat-chip"><span class="dot cov-missing"></span>Chybí test: <strong>{s["us_missing"]}</strong></span>
+          <span class="cat-chip"><span class="dot cov-oos"></span>Mimo rozsah: <strong>{s["us_out_of_scope"]}</strong></span>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <div class="q-title">Poměr pozitivních vs. negativních / hraničních testů</div>
+        <div class="stacked-bar">
+          <div class="bar-seg pol-pos" style="width:{s["positive_pct"]}%" title="Pozitivní: {s['positive_tests']} ({s['positive_pct']} %)"></div>
+          <div class="bar-seg pol-neg" style="width:{s["negative_pct"]}%" title="Negativní / Hraniční: {s['negative_tests']} ({s['negative_pct']} %)"></div>
+        </div>
+        <div class="cat-legend">
+          <span class="cat-chip"><span class="dot pol-pos"></span>Pozitivní testy (Happy path): <strong>{s["positive_tests"]}</strong> ({s["positive_pct"]} %)</span>
+          <span class="cat-chip"><span class="dot pol-neg"></span>Negativní / Hraniční / RBAC testy: <strong>{s["negative_tests"]}</strong> ({s["negative_pct"]} %)</span>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <div class="q-title">Kritické byznysové scénáře</div>
+        <div class="cbs-grid">{critical_cards_html}</div>
+      </div>
+    </section>
+
     <div class="toolbar">
       <input id="searchInput" type="search" placeholder="Hledat podle názvu testu, souboru, US/TC nebo výrazu assertu..." />
       <select id="fileFilter">
@@ -1219,6 +2417,10 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         <option value="context_expect">Event / Exception expect</option>
         <option value="po_assert">Page Object assert</option>
       </select>
+      <select id="catFilter">
+        <option value="">Všechny kategorie assertů</option>
+        {category_options}
+      </select>
       <button type="button" id="expandAllBtn">Rozbalit vše</button>
       <button type="button" id="collapseAllBtn">Sbalit vše</button>
       <button type="button" id="resetBtn">Reset filtrů</button>
@@ -1226,7 +2428,9 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
 
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="by-file">📁 Podle souborů a testů ({s["tests_count"]})</button>
+      <button type="button" class="tab-btn" data-tab="coverage">🎯 Pokrytí User Stories ({len(cov["stories"])})</button>
       <button type="button" class="tab-btn" data-tab="all-asserts">✅ Katalog všech assertů ({s["total_asserts"]})</button>
+      <button type="button" class="tab-btn" data-tab="quality">🛡️ Audit kvality &amp; Lokátory ({s["locators_fragile"]} křehkých)</button>
       <button type="button" class="tab-btn" data-tab="stats">📊 Souhrn podle US a Page Objectů</button>
     </div>
 
@@ -1236,15 +2440,44 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       {"".join(file_blocks)}
     </div>
 
+    <div id="tab-coverage" class="tab-panel">
+      <h3>Matice pokrytí User Stories – stavy a konkrétní testy u každé US</h3>
+      <table>
+        <thead>
+          <tr><th>ID / Priorita</th><th>User Story &amp; Modul</th><th>Stav</th><th class="num">Manuální TC</th><th class="num">AT (+ / −)</th><th class="num">Asserty</th><th>Konkrétní testy u této User Story</th></tr>
+        </thead>
+        <tbody>
+          {"".join(story_matrix_rows)}
+        </tbody>
+      </table>
+    </div>
+
     <div id="tab-all-asserts" class="tab-panel">
       <table>
         <thead>
-          <tr><th>#</th><th>US</th><th>Soubor : Řádek</th><th>Test</th><th>Typ</th><th>Výraz kontroly</th></tr>
+          <tr><th>#</th><th>US</th><th>Soubor : Řádek</th><th>Test</th><th>Typ</th><th>Kategorie</th><th>Výraz kontroly</th></tr>
         </thead>
         <tbody id="flatTableBody">
           {"".join(flat_rows)}
         </tbody>
       </table>
+    </div>
+
+    <div id="tab-quality" class="tab-panel">
+      <h3>1. Asserty, které nic neověřují (prázdné, <code>x == x</code>, <code>assert True</code>)</h3>
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>Test</th><th>Výraz</th><th>Důvod</th></tr></thead><tbody>' + noop_rows + '</tbody></table>') if noop_rows else '<div class="ok-banner">✅ Žádné nic neověřující asserty nebyly nalezeny.</div>'}
+
+      <h3 style="margin-top:24px;">2. Testy bez ověření (0 assertů)</h3>
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>US</th><th>Test</th></tr></thead><tbody>' + empty_test_rows + '</tbody></table>') if empty_test_rows else '<div class="ok-banner">✅ Všechny automatizované testy obsahují alespoň jedno ověření.</div>'}
+
+      <h3 style="margin-top:24px;">3. Natvrdo zadaná čekání (<code>time.sleep</code> / <code>wait_for_timeout</code>)</h3>
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>Vrstva</th><th>Funkce</th><th>Výraz</th></tr></thead><tbody>' + wait_rows + '</tbody></table>') if wait_rows else '<div class="ok-banner">✅ Žádná natvrdo zadaná čekání v <code>tests/</code> ani <code>pages/</code> nebyla nalezena.</div>'}
+
+      <h3 style="margin-top:24px;">4. Lokátory přímo v testech mimo POM (<code>tests/test_*.py</code>)</h3>
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>Test</th><th>Metoda</th><th>Selektor</th></tr></thead><tbody>' + direct_loc_rows + '</tbody></table>') if direct_loc_rows else '<div class="ok-banner">✅ Žádné přímé lokátory mimo Page Object Model nebyly nalezeny.</div>'}
+
+      <h3 style="margin-top:24px;">5. Přehled křehkých lokátorů ({s["locators_fragile"]} z {s["locators_total"]})</h3>
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>Vrstva</th><th>Metoda / Test</th><th>Typ</th><th>Selektor</th></tr></thead><tbody>' + fragile_loc_rows + '</tbody></table>') if fragile_loc_rows else '<div class="ok-banner">✅ Všechny lokátory v projektu jsou odolné (test-id / role / text).</div>'}
     </div>
 
     <div id="tab-stats" class="tab-panel">
@@ -1279,6 +2512,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       const fileFilter = document.getElementById("fileFilter");
       const usFilter = document.getElementById("usFilter");
       const kindFilter = document.getElementById("kindFilter");
+      const catFilter = document.getElementById("catFilter");
       const filterStatus = document.getElementById("filterStatus");
       const countdownEl = document.getElementById("countdown");
       const tabBtns = document.querySelectorAll(".tab-btn");
@@ -1293,6 +2527,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
             file: fileFilter.value,
             us: usFilter.value,
             kind: kindFilter.value,
+            cat: catFilter.value,
             tab: activeTab,
             scrollY: window.scrollY
           }}));
@@ -1308,6 +2543,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
           if (st.file) fileFilter.value = st.file;
           if (st.us) usFilter.value = st.us;
           if (st.kind) kindFilter.value = st.kind;
+          if (st.cat) catFilter.value = st.cat;
           if (st.tab) setActiveTab(st.tab, false);
           if (typeof st.scrollY === "number") {{
             setTimeout(() => window.scrollTo(0, st.scrollY), 0);
@@ -1327,6 +2563,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         const f = fileFilter.value;
         const u = usFilter.value;
         const k = kindFilter.value;
+        const c = catFilter.value;
 
         let visibleTests = 0;
         let visibleSections = 0;
@@ -1337,14 +2574,17 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
             const matchFile = !f || card.dataset.file === f;
             const matchUs = !u || card.dataset.us === u;
             const matchKind = !k || (card.dataset.kinds || "").split(",").includes(k);
+            const matchCat = !c || (card.dataset.cats || "").split(",").includes(c);
             const matchQ = !q || (card.dataset.search || "").includes(q);
-            const ok = matchFile && matchUs && matchKind && matchQ;
+            const ok = matchFile && matchUs && matchKind && matchCat && matchQ;
             card.classList.toggle("hidden", !ok);
             if (ok) {{
               visibleTests++;
               sectionVisible++;
               card.querySelectorAll("tbody tr[data-kind]").forEach(row => {{
-                row.classList.toggle("hidden", Boolean(k && row.dataset.kind !== k));
+                const hideKind = Boolean(k && row.dataset.kind !== k);
+                const hideCat = Boolean(c && row.dataset.cat !== c);
+                row.classList.toggle("hidden", hideKind || hideCat);
               }});
             }}
           }});
@@ -1357,8 +2597,9 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
           const matchFile = !f || row.dataset.file === f;
           const matchUs = !u || row.dataset.us === u;
           const matchKind = !k || row.dataset.kind === k;
+          const matchCat = !c || row.dataset.cat === c;
           const matchQ = !q || (row.dataset.search || "").includes(q);
-          const ok = matchFile && matchUs && matchKind && matchQ;
+          const ok = matchFile && matchUs && matchKind && matchCat && matchQ;
           row.classList.toggle("hidden", !ok);
           if (ok) visibleFlat++;
         }});
@@ -1368,7 +2609,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       }}
 
       tabBtns.forEach(btn => btn.addEventListener("click", () => setActiveTab(btn.dataset.tab)));
-      [searchInput, fileFilter, usFilter, kindFilter].forEach(el => {{
+      [searchInput, fileFilter, usFilter, kindFilter, catFilter].forEach(el => {{
         el.addEventListener("input", applyFilters);
         el.addEventListener("change", applyFilters);
       }});
@@ -1384,6 +2625,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         fileFilter.value = "";
         usFilter.value = "";
         kindFilter.value = "";
+        catFilter.value = "";
         applyFilters();
       }});
 
@@ -1411,9 +2653,18 @@ def generate_report(
     json_output_rel: str | None = None,
     refresh_seconds: int = 10,
     quiet: bool = False,
+    run_log_path: str | None = None,
+    trigger: str = "cli",
+    write_run_log: bool = True,
 ) -> dict:
-    """Vygeneruje HTML (a volitelně JSON) přehled testů a assertů."""
+    """Vygeneruje HTML (a volitelně JSON) přehled testů a assertů a aktualizuje run.log."""
     inventory = collect_project_inventory(project_root)
+
+    resolved_log = resolve_run_log_path(project_root, explicit_path=run_log_path)
+    if write_run_log:
+        append_run_log_entry(resolved_log, inventory, trigger=trigger)
+    inventory["run_log"] = read_last_run_log_entry(project_root, explicit_path=resolved_log)
+
     html_content = render_html(inventory, refresh_seconds=refresh_seconds)
 
     output_abs = output_rel if os.path.isabs(output_rel) else os.path.join(project_root, output_rel)
@@ -1432,6 +2683,8 @@ def generate_report(
         print("=" * 78)
         print("EVIDENCE AUTOMATIZOVANÝCH TESTŮ A ASSERTŮ (sub-agent: test-assert-auditor)")
         print("=" * 78)
+        print(f"Aktualizace přehledu:   {inventory['generated_at']}")
+        print(f"Poslední run.log:       {inventory['run_log']['last_entry']}")
         print(f"Testovací soubory:      {s['files_count']}")
         print(f"Automatizované testy:   {s['tests_count']} (User Stories: {s['us_count']})")
         print(
@@ -1440,6 +2693,26 @@ def generate_report(
         )
         print(f"Page Object asserty:    {s['po_asserts']}")
         print(f"CELKEM ASSERTŮ:         {s['total_asserts']} (průměr {s['avg_asserts_per_test']} / test)")
+        cats_line = ", ".join(f"{c['label']}: {c['count']}" for c in inventory["quality"]["category_breakdown"])
+        print(f"Kategorie assertů:      {cats_line}")
+        print(
+            f"Kvalita testů (jádro):  nic neověřující={s['noop_asserts_count']}, "
+            f"testy bez assertu={s['tests_without_asserts_count']}, "
+            f"tvrdá čekání={s['hardcoded_waits_count']}, "
+            f"přímé lokátory v testech={s['direct_locators_in_tests_count']}"
+        )
+        sub = inventory["quality"]["locator_stats"]["by_subtype"]
+        print(
+            f"Lokátory ({s['locators_total']}):         "
+            f"odolné={s['locators_resilient']} ({s['locators_resilient_pct']} %: test-id={sub['test_id']}, role={sub['role']}, text={sub['text']}) | "
+            f"křehké={s['locators_fragile']} ({s['locators_fragile_pct']} %: CSS={sub['css_fragile']}, XPath={sub['xpath']})"
+        )
+        print(
+            f"Pokrytí US (jádro):     plně={s['us_full']}, částečně={s['us_partial']}, "
+            f"chybí test={s['us_missing']}, mimo rozsah={s['us_out_of_scope']} | "
+            f"pozitivní/negativní={s['positive_tests']}/{s['negative_tests']} ({s['positive_pct']}%/{s['negative_pct']}%) | "
+            f"kritické scénáře: {s['critical_full']}/{s['critical_total']} plně"
+        )
         print(f"Kvalitativní porušení:  {s['error_flags']} (upozornění celkem: {s['total_flags']})")
         print(f"Auto-refresh HTML:      každých {refresh_seconds} s")
         print(f"Výstupní soubor:        {output_abs}")
@@ -1499,6 +2772,16 @@ def main() -> None:
         help="Interval kontroly změn v režimu --watch (výchozí: 2.0 s).",
     )
     parser.add_argument(
+        "--run-log",
+        default=None,
+        help="Volitelná cesta k souboru run.log (výchozí: reports/run.log).",
+    )
+    parser.add_argument(
+        "--no-write-run-log",
+        action="store_true",
+        help="Pouze přečte poslední záznam z run.log bez připsání nového řádku.",
+    )
+    parser.add_argument(
         "--quiet",
         action="store_true",
         help="Potlačí výpis do stdout (vhodné pro hooky).",
@@ -1513,6 +2796,9 @@ def main() -> None:
         json_output_rel=args.json_output,
         refresh_seconds=max(1, args.refresh),
         quiet=args.quiet,
+        run_log_path=args.run_log,
+        trigger="watch:init" if args.watch else "cli",
+        write_run_log=not args.no_write_run_log,
     )
 
     if args.watch:
@@ -1530,6 +2816,9 @@ def main() -> None:
                         json_output_rel=args.json_output,
                         refresh_seconds=max(1, args.refresh),
                         quiet=args.quiet,
+                        run_log_path=args.run_log,
+                        trigger="watch",
+                        write_run_log=not args.no_write_run_log,
                     )
                     prev = curr
         except KeyboardInterrupt:
