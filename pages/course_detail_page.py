@@ -1,5 +1,5 @@
 import re
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 from pages.base_page import BasePage
 
 class CourseDetailPage(BasePage):
@@ -24,6 +24,24 @@ class CourseDetailPage(BasePage):
         self.ico_error = page.locator('[data-test="ico_error"]')
         self.registration_form = page.locator('form[data-test="registration_form"]')
         self.submit_enrollment_button = page.locator('form[data-test="registration_form"] button[data-test="registration_link"]')
+
+        # Participants list page elements (/courses/{iteration_id}/participants - US-16)
+        self.participants_title = page.locator('h1[data-test="header_title"], h1[data-testid="header_title"]')
+        self.participants_table = page.locator('table[data-test="participants_table"], table[data-testid="participants_table"]')
+        self.participants_name_header = page.locator('th[data-test="name_header"]')
+        self.participants_email_header = page.locator('th[data-test="email_header"]')
+        self.participants_phone_header = page.locator('th[data-test="phone_header"]')
+        self.participants_ico_header = page.locator('th[data-test="ico_header"]')
+        self.participant_rows = page.locator('tr[data-test^="participant_row_"]')
+        self.participant_names = page.locator('td[data-test^="participant_name_"]')
+        self.participant_emails = page.locator('td[data-test^="participant_email_"]')
+
+    def open_participants_for_first_iteration(self):
+        """Clicks the first 'Přihlášení' button as lector and waits for participants table to load (US-16)."""
+        expect(self.participants_buttons.first).to_be_visible()
+        self.participants_buttons.first.click()
+        self.page.wait_for_url("**/courses/*/participants", timeout=10000)
+        expect(self.participants_table).to_be_visible()
 
     def open_enrollment_for_available_term(self) -> int | None:
         """Clicks on the first available iteration's 'Nezávazná registrace' button and waits for registration page."""

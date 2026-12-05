@@ -9,6 +9,7 @@ class ErrorMessages:
     USER_NOT_FOUND = "We can't find a user with that email address."
     RATE_LIMIT_WAIT = "Please wait before retrying."
     INVALID_PHONE = "Telefonní číslo musí obsahovat alespoň 9 číslic"
+    INVALID_ICO = "Neplatné IČO"
 
 
 class StatusMessages:
@@ -29,6 +30,9 @@ class CourseData:
     DEFAULT_DESCRIPTION = "Komplexni kurz automatizace testovani s Playwright a pytest."
     DEFAULT_CAPACITY = 16
     DEFAULT_PRICE = 3990
+    SAMPLE_IMAGE_NAME = "qa_course_cover.png"
+    SAMPLE_IMAGE_MIME = "image/png"
+    PARTICIPANTS_TITLE = "Seznam přihlášených"
 
 
 class ProfileData:

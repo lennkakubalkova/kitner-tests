@@ -36,6 +36,7 @@ class CoursesPage(BasePage):
         self.modal_description_input = page.locator('textarea[data-test="course_description_input"], textarea[data-testid="course_description_input"]')
         self.modal_capacity_input = page.locator('input[data-test="course_capacity_input"], input[data-testid="course_capacity_input"]')
         self.modal_price_input = page.locator('input[data-test="course_price_input"], input[data-testid="course_price_input"]')
+        self.modal_file_input = page.locator('input[data-test="course_file_input"], input[data-testid="course_file_input"]')
         self.modal_submit_button = page.locator('div[data-test="course_form_submit_button_container"] button, button[data-test="registration_link"]:has-text("Vytvořit kurz")')
 
         # Modal 'Přidat iteraci' locators (US-15)
@@ -59,19 +60,28 @@ class CoursesPage(BasePage):
         """Returns True if lector-specific controls (add course, add iteration) are visible."""
         return self.add_course_button.is_visible() and self.add_iteration_buttons.count() > 0
 
-    def create_course(self, name: str, description: str, capacity: int, price: int):
-        """Opens modal and creates a new course."""
+    def create_course(self, name: str, description: str, capacity: int, price: int, image_file: dict | None = None):
+        """Opens modal and creates a new course, optionally uploading a cover image (US-14)."""
         self.add_course_button.click()
         self.modal_name_input.wait_for(state="visible", timeout=Config.DEFAULT_TIMEOUT)
         self.modal_name_input.fill(name)
         self.modal_description_input.fill(description)
         self.modal_capacity_input.fill(str(capacity))
         self.modal_price_input.fill(str(price))
+        if image_file is not None:
+            expect(self.modal_file_input).to_be_visible()
+            self.modal_file_input.set_input_files(image_file)
         self.modal_submit_button.click()
         try:
             self.modal_container.wait_for(state="hidden", timeout=Config.DEFAULT_TIMEOUT)
         except Exception:
             self.page.wait_for_load_state("networkidle")
+
+    def get_course_card_by_name(self, course_name: str):
+        """Returns locator for a specific course card in catalog matching course_name via data-test locators."""
+        return self.course_cards.filter(
+            has=self.page.locator('h2[data-test="course_name"], h2[data-testid="course_name"]', has_text=course_name)
+        ).first
 
     def create_iteration(
         self,

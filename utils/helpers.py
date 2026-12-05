@@ -1,5 +1,7 @@
+import struct
 import time
 import random
+import zlib
 from data.test_data import UserData, CourseData
 
 def generate_unique_email(prefix: str = "qa_user") -> str:
@@ -46,4 +48,24 @@ def validate_ico_checksum(ico: str) -> bool:
     else:
         check_digit = 11 - remainder
     return int(ico[7]) == check_digit
+
+
+def generate_sample_course_image(width: int = 160, height: int = 90) -> dict:
+    """Generates an in-memory valid 16:9 PNG image payload for Playwright set_input_files (US-14)."""
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    raw_rows = b"".join(b"\x00" + b"\x2a\x6f\xb8" * width for _ in range(height))
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", ihdr)
+        + _chunk(b"IDAT", zlib.compress(raw_rows))
+        + _chunk(b"IEND", b"")
+    )
+    return {
+        "name": CourseData.SAMPLE_IMAGE_NAME,
+        "mimeType": CourseData.SAMPLE_IMAGE_MIME,
+        "buffer": png_bytes,
+    }
 

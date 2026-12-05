@@ -1,7 +1,7 @@
 import pytest
 from playwright.sync_api import Page, expect
 from pages import LoginPage, ProfilePage
-from data.test_data import ProfileData
+from data.test_data import ProfileData, ErrorMessages
 
 class TestProfile:
     """Test suite for Modul 5: Uživatelský profil a domovská nástěnka (US-18)."""
@@ -84,3 +84,28 @@ class TestProfile:
         expect(profile_page.form).not_to_be_visible()
         expect(profile_page.nav_login).to_be_visible()
         expect(profile_page.nav_logout).not_to_be_visible()
+
+    def test_profile_update_rejects_invalid_ico(self, page: Page, registered_user):
+        """
+        PRF-05 (US-18): Formulář profilu odmítne uložení neplatného IČO a zobrazí validační chybu.
+        Kroky:
+        1. Přihlas se jako běžný student a otevři /profile.
+        2. Zadej neplatné IČO (ProfileData.INVALID_ICO) a platný telefon a klikni na 'Uložit'.
+        3. Ověř, že uživatel zůstává na /profile, zobrazí se chyba 'Neplatné IČO' a neplatné IČO se neuloží.
+        Očekávaný výsledek:
+        Aplikace zamítne uložení neplatného IČO, zobrazí text 'Neplatné IČO' u pole IČO a hodnota se neuloží.
+        """
+        login_page = LoginPage(page).open()
+        login_page.login(registered_user["email"], registered_user["password"])
+
+        profile_page = ProfilePage(page).open()
+        profile_page.update_profile(ico=ProfileData.INVALID_ICO, phone=ProfileData.VALID_PHONE)
+
+        expect(page).to_have_url(profile_page.URL)
+        expect(profile_page.ico_label).to_contain_text(ErrorMessages.INVALID_ICO)
+
+        profile_page.open()
+        vals = profile_page.get_values()
+        assert vals["ico"] != ProfileData.INVALID_ICO, (
+            f"Neplatné IČO '{ProfileData.INVALID_ICO}' se nesmí uložit do profilu"
+        )

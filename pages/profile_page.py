@@ -11,7 +11,9 @@ class ProfilePage(BasePage):
         self.form = page.locator('form[data-test="profile_form"]')
         self.name_input = page.locator('input[data-test="profile_name_input"]')
         self.email_input = page.locator('input[data-test="profile_email_input"]')
+        self.ico_label = page.locator('label[data-test="profile_ico_label"], label[data-testid="profile_ico_label"]')
         self.ico_input = page.locator('input[data-test="profile_ico_input"]')
+        self.phone_label = page.locator('label[data-test="profile_phone_label"], label[data-testid="profile_phone_label"]')
         self.phone_input = page.locator('input[data-test="profile_phone_input"]')
         self.save_button = page.locator('form[data-test="profile_form"] button[data-test="registration_link"]:has-text("Uložit")')
         self.resend_verification_button = page.locator(

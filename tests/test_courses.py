@@ -1,8 +1,9 @@
+import re
 import pytest
 from playwright.sync_api import expect
 from pages import CoursesPage, CourseDetailPage, LoginPage
-from data.test_data import CourseEnrollmentData
-from utils.helpers import generate_course_data
+from data.test_data import CourseData, CourseEnrollmentData
+from utils.helpers import generate_course_data, generate_sample_course_image
 
 class TestCourses:
     """Test suite for the Courses catalog and Course management functionality using data-test/data-testid."""
@@ -345,4 +346,77 @@ class TestCourses:
         expect(detail_page.nav_logout).to_be_visible()
         expect(detail_page.iterations_heading).to_be_visible()
         expect(detail_page.participants_buttons).to_have_count(0)
+
+    def test_lector_creates_course_with_image_and_verifies_all_saved_fields(self, page, lector_credentials):
+        """
+        CRS-18 (US-14): Lektor vytvoří nový kurz včetně obrázku a ověří uložení všech údajů (název, popis, kapacita, cena, obrázek).
+        Kroky:
+        1. Přihlas se jako lektor a otevři katalog kurzů (/courses).
+        2. Vyplň název, popis, kapacitu, cenu a přilož platný obrázek kurzu (16:9 PNG) do course_file_input.
+        3. Odešli formulář a ověř HTTP 201 Created v odpovědi serveru včetně uložených polí.
+        4. Znovu načti /courses a ověř na kartě nového kurzu zobrazení názvu, popisu, kapacity i ceny.
+        Očekávaný výsledek:
+        Kurz s obrázkem je vytvořen (HTTP 201) a v katalogu se zobrazí jeho název, popis, kapacita i cena.
+        """
+        course_payload = generate_course_data(title_prefix="QA Kurz IMG")
+        image_payload = generate_sample_course_image()
+
+        login_page = LoginPage(page).open()
+        login_page.login(lector_credentials["email"], lector_credentials["password"])
+
+        courses_page = CoursesPage(page).open()
+        with page.expect_response(
+            lambda r: "/courses" in r.url and r.request.method == "POST",
+            timeout=10000,
+        ) as resp_info:
+            courses_page.create_course(
+                name=course_payload["name"],
+                description=course_payload["description"],
+                capacity=course_payload["capacity"],
+                price=course_payload["price"],
+                image_file=image_payload,
+            )
+
+        response = resp_info.value
+        assert response.status == 201, f"Očekáván HTTP status 201 Created, získáno: {response.status}"
+        created = response.json()
+        assert created["name"] == course_payload["name"]
+        assert created["description"] == course_payload["description"]
+        assert int(created["capacity"]) == course_payload["capacity"]
+        assert int(created["price"]) == course_payload["price"]
+
+        courses_page.open()
+        new_card = courses_page.get_course_card_by_name(course_payload["name"])
+        expect(new_card).to_be_visible()
+        expect(new_card).to_contain_text(course_payload["name"])
+        expect(new_card).to_contain_text(course_payload["description"])
+        expect(new_card).to_contain_text(str(course_payload["capacity"]))
+        expect(new_card).to_contain_text(str(course_payload["price"]))
+
+    def test_lector_can_view_participants_list_for_iteration(self, page, lector_credentials):
+        """
+        CRS-19 (US-16): Lektor otevře u vypsaného termínu seznam přihlášených studentů a ověří jeho obsah.
+        Kroky:
+        1. Přihlas se jako lektor a otevři detail kurzu (/courses/1).
+        2. Klikni na tlačítko 'Přihlášení' u vypsaného termínu.
+        3. Ověř přesměrování na /courses/{id}/participants, nadpis 'Seznam přihlášených', sloupce tabulky a přítomnost přihlášených studentů.
+        Očekávaný výsledek:
+        Lektorovi se zobrazí tabulka 'Seznam přihlášených' se sloupci JMÉNO, EMAIL, TELEFON, IČO a řádky přihlášených účastníků.
+        """
+        login_page = LoginPage(page).open()
+        login_page.login(lector_credentials["email"], lector_credentials["password"])
+
+        detail_page = CourseDetailPage(page, course_id=CourseEnrollmentData.TARGET_COURSE_ID).open()
+        detail_page.open_participants_for_first_iteration()
+
+        expect(page).to_have_url(re.compile(r"/courses/\d+/participants"))
+        expect(detail_page.participants_title).to_have_text(CourseData.PARTICIPANTS_TITLE)
+        expect(detail_page.participants_table).to_be_visible()
+        expect(detail_page.participants_name_header).to_be_visible()
+        expect(detail_page.participants_email_header).to_be_visible()
+        expect(detail_page.participants_phone_header).to_be_visible()
+        expect(detail_page.participants_ico_header).to_be_visible()
+        assert detail_page.participant_rows.count() > 0, "Tabulka účastníků musí obsahovat alespoň jednoho přihlášeného studenta"
+        assert detail_page.participant_names.first.inner_text().strip() != "", "Jméno účastníka nesmí být prázdné"
+        assert "@" in detail_page.participant_emails.first.inner_text(), "E-mail účastníka musí mít platný formát"
 

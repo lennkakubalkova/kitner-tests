@@ -1,6 +1,6 @@
 # Přehled pokrytí User Stories automatizovanými testy
 
-Výstup read-only auditu roje (`us-auth`, `us-catalog`, `us-lector`, `us-profile-nav`) porovnávající uživatelské scénáře ze souboru `docs/pokryti-pozadavku copy test.md` s existujícími testy ve složce `tests/` (a podpůrnými Page Objecty v `pages/`), následně aktualizovaný po doplnění a mutačním ověření (projde + při mutaci selže + projde) 13 prioritizovaných testů.
+Výstup read-only auditu roje (`us-auth`, `us-catalog`, `us-lector`, `us-profile-nav`) porovnávající uživatelské scénáře ze souboru `docs/pokryti-pozadavku copy test.md` s existujícími testy ve složce `tests/` (a podpůrnými Page Objecty v `pages/`), následně aktualizovaný po doplnění a mutačním ověření (projde + při mutaci selže + projde) 16 prioritizovaných testů.
 
 ## Metodika hodnocení
 
@@ -11,10 +11,10 @@ Výstup read-only auditu roje (`us-auth`, `us-catalog`, `us-lector`, `us-profile
 ## Souhrn auditu (`US-02`–`US-19`)
 
 * **Celkem auditovaných kroků / kritérií:** `55`
-  * **`pokryto`:** `47` *(před doplněním `36`)*
-  * **`částečně`:** `3` *(před doplněním `9`)*
-  * **`chybí test`:** `5` *(před doplněním `10`; včetně nastraženého kritéria `US-13`)*
-* **User Stories v rozsahu E2E (`18`):** `12` plně pokrytých (`US-02`, `US-03`, `US-04`, `US-05`, `US-08`, `US-09`, `US-10`, `US-11`, `US-12`, `US-15`, `US-17`, `US-19`), `6` částečně pokrytých (`US-06`, `US-07`, `US-13` *[nastražené kritérium vynecháno]*, `US-14`, `US-16`, `US-18`).
+  * **`pokryto`:** `50` *(před doplněním `36`)*
+  * **`částečně`:** `2` *(před doplněním `9`)*
+  * **`chybí test`:** `3` *(před doplněním `10`; `US-06`/`US-07` e-mailové tokeny a nastražené kritérium `US-13`)*
+* **User Stories v rozsahu E2E (`18`):** `14` plně pokrytých (`US-02`, `US-03`, `US-04`, `US-05`, `US-08`, `US-09`, `US-10`, `US-11`, `US-12`, `US-14`, `US-15`, `US-16`, `US-17`, `US-19`), `4` částečně pokryté (`US-06`, `US-07`, `US-13` *[nastražené kritérium vynecháno]*, `US-18`).
 
 ---
 
@@ -60,14 +60,14 @@ Výstup read-only auditu roje (`us-auth`, `us-catalog`, `us-lector`, `us-profile
 | **US-13** | Přihlášený student otevře *Moje kurzy* a vidí přehled zapsaných kurzů a termínů | `tests/test_my_courses.py`, `test_registered_user_can_open_my_courses_from_menu`, ř. 44–50; `test_enrolled_course_visible_in_my_courses`, ř. 76, 96–97, 102–114 (název, cena, `První lekce:`, `Poslední lekce:`, `Kdy:`, `Kde:`) | pokryto |
 | **US-13** | Zrušení vlastního zápisu z termínu kurzu *(nastražené kritérium – záměrně vynecháno)* | V `tests/` neexistuje žádný test pro zrušení zápisu z termínu kurzu a `pages/my_courses_page.py` (ř. 1–44) nemá lokátor ani metodu pro zrušení zápisu | chybí test |
 | **US-14** | Lektor otevře formulář pro vytvoření nového kurzu (název, popis, kapacita, cena) | `tests/test_courses.py`, `test_lector_can_open_create_course_modal`, ř. 55, 60–65 (`modal_container`, `modal_name_input`, `modal_description_input`, `modal_capacity_input`, `modal_price_input`, `modal_submit_button`) | pokryto |
-| **US-14** | Lektor vytvoří nový kurz a ověří uložení zadaných údajů (název, popis, kapacita, cena) | `tests/test_courses.py`, `test_lector_can_create_new_course`, ř. 80–85 (`create_course(...)`), ř. 90 (`assert any(course_payload["name"] in name ...)`) — kurz se vytvoří se všemi 4 poli, ale aserce ověřuje pouze název, ne popis, kapacitu a cenu | částečně |
-| **US-14** | Nahrání / přiložení obrázku při vytvoření kurzu | `pages/courses_page.py` (ř. 31–73) nemá lokátor pro `course_file_input` ani parametr pro obrázek a žádný test obrázek nenahrává ani neověřuje | chybí test |
+| **US-14** | Lektor vytvoří nový kurz a ověří uložení zadaných údajů (název, popis, kapacita, cena) | `tests/test_courses.py`, `test_lector_creates_course_with_image_and_verifies_all_saved_fields`, ř. 381–386 (`status == 201` + JSON `name`, `description`, `capacity`, `price`), ř. 390–394 (`new_card` visible a obsahuje název, popis, kapacitu i cenu) | pokryto |
+| **US-14** | Nahrání / přiložení obrázku při vytvoření kurzu | `tests/test_courses.py`, `test_lector_creates_course_with_image_and_verifies_all_saved_fields`, ř. 372–378 (`image_file=generate_sample_course_image()` → `pages/courses_page.py` ř. 71–72 `expect(modal_file_input).to_be_visible()` + `set_input_files`), ř. 381 (`status == 201`) | pokryto |
 | **US-14** | Běžný student ani návštěvník nemají možnost vytvořit nový kurz | `tests/test_courses.py`, `test_courses_list_visible_for_guest` ř. 25, `test_regular_user_cannot_access_course_management` ř. 40; `tests/test_login.py`, `test_login_registered_user_success` ř. 50 (`assert not add_course_button.is_visible()`) | pokryto |
 | **US-15** | Lektor otevře formulář a vypíše k existujícímu kurzu nový termín (datum od/do, den, čas, místo) | `tests/test_courses.py`, `test_lector_can_open_add_iteration_modal`, ř. 151–158; `tests/test_course_iteration.py`, `test_lector_can_create_new_course_iteration`, ř. 43 (`status == 201`), ř. 47–59 (JSON kontrola všech polí), ř. 64–65, ř. 69–72 (karta termínu v detailu) | pokryto |
 | **US-15** | Běžný student nemá přístup k vypsání termínu (UI ani přímá URL) | `tests/test_course_iteration.py`, `test_regular_student_cannot_create_iteration`, ř. 89 (`expect(add_iteration_buttons).to_have_count(0)`), ř. 92–93 (přímá URL `/courses/1/create-iteration` → `expect(iteration_form).not_to_be_visible()`) | pokryto |
 | **US-15** | Anonymní návštěvník nemá přístup k vypsání termínu (UI ani přímá URL) | `tests/test_course_iteration.py`, `test_guest_cannot_create_iteration_directly`, ř. 106–111 (`expect(add_iteration_buttons).to_have_count(0)`, přímá URL `/courses/1/create-iteration` → `expect(iteration_form).not_to_be_visible()`, `nav_login` visible) | pokryto |
 | **US-16** | Lektor u vypsaného termínu vidí ovládací tlačítko „Přihlášení“ | `tests/test_courses.py`, `test_lector_sees_participants_button_on_course_detail`, ř. 173 (`assert detail_page.participants_buttons.count() > 0`) | pokryto |
-| **US-16** | Lektor u vypsaného termínu zobrazí seznam přihlášených studentů | `tests/test_courses.py`, `test_lector_sees_participants_button_on_course_detail` (ř. 160–173) na tlačítko „Přihlášení“ vůbec neklikne; `pages/course_detail_page.py` nemá lokátory ani metody pro seznam účastníků | chybí test |
+| **US-16** | Lektor u vypsaného termínu zobrazí seznam přihlášených studentů | `tests/test_courses.py`, `test_lector_can_view_participants_list_for_iteration`, ř. 410 (`open_participants_for_first_iteration()`), ř. 412–421 (URL `/courses/\d+/participants`, nadpis `Seznam přihlášených`, `participants_table`, hlavičky JMÉNO/EMAIL/TELEFON/IČO, `participant_rows.count() > 0`, neprázdné jméno a platný e-mail) | pokryto |
 | **US-16** | Neoprávněné role (student, návštěvník) nevidí seznam přihlášených studentů | `tests/test_courses.py`, `test_guest_and_student_cannot_see_participants_button_on_course_detail`, ř. 339 (host: `expect(participants_buttons).to_have_count(0)`), ř. 347 (student: `expect(participants_buttons).to_have_count(0)`) | pokryto |
 | **US-17** | Osobní uvítání se jménem po registraci a po návratu přes „Domů“ | `tests/test_home_welcome.py`, `test_new_user_sees_personalized_welcome_after_registration`, ř. 33–38 (`to_have_url`, `home_section` visible + `to_have_text("Vítej uživateli <jméno>!")`); `test_authenticated_user_returns_to_home_welcome_via_navigation`, ř. 63–67 | pokryto |
 | **US-17** | Osobní uvítání se jménem po přihlášení existujícího uživatele | `tests/test_home_welcome.py`, `test_logged_in_user_sees_personalized_welcome_on_home`, ř. 103–107 (`expect(page).to_have_url(home_page.URL)`, `expect(home_section).to_be_visible()`, `expect(home_section).to_have_text("Vítej uživateli <jméno>!")`) | pokryto |
@@ -75,7 +75,7 @@ Výstup read-only auditu roje (`us-auth`, `us-catalog`, `us-lector`, `us-profile
 | **US-18** | Otevření profilu z menu a zobrazení uložených údajů (jméno, e-mail) | `tests/test_profile.py`, `test_profile_navigation_from_menu`, ř. 70, 72; `test_profile_prefilled_with_customer_data`, ř. 22–23 (`vals["name"]`, `vals["email"]`) | pokryto |
 | **US-18** | Aktualizace kontaktního telefonu a fakturačního IČO a jejich trvalé uložení | `tests/test_profile.py`, `test_profile_update_ico_and_phone`, ř. 40 (`update_profile`), ř. 50 (`open()`), ř. 52–53 (`vals["ico"] == VALID_ICO`, `vals["phone"] == VALID_PHONE`) | pokryto |
 | **US-18** | Informování o provedené aktualizaci a přesměrování po uložení profilu | `tests/test_profile.py`, `test_profile_update_ico_and_phone`, ř. 43–47 — uložení se provede, ale `try/except` spolkne timeout a ř. 47 má tautologickou aserci `assert "/home" in page.url or "/profile" in page.url` bez kontroly potvrzovací hlášky | částečně |
-| **US-18** | Validace neplatného IČO/telefonu v profilu a blokace přímého přístupu hosta na `/profile` | `tests/test_profile.py`, `test_guest_cannot_access_profile_page_directly`, ř. 84–86 (`expect(profile_page.form).not_to_be_visible()`, `nav_login` visible, `nav_logout` hidden) — ochrana `/profile` pro hosta je pokryta, zbývá negativní validace neplatného IČO/telefonu při úpravě profilu | částečně |
+| **US-18** | Validace neplatného IČO/telefonu v profilu a blokace přímého přístupu hosta na `/profile` | `tests/test_profile.py`, `test_guest_cannot_access_profile_page_directly`, ř. 84–86 (blokace hosta); `test_profile_update_rejects_invalid_ico`, ř. 104–110 (`to_have_url`, `ico_label` obsahuje `Neplatné IČO`, neplatné IČO se neuloží) — zbývá negativní validace neplatného telefonu v profilu | částečně |
 | **US-19** | Horní menu zobrazuje pouze odkazy odpovídající roli (návštěvník, student, lektor) | `tests/test_navigation.py`, `test_navbar_items_for_guest_and_public_links` ř. 46–60 (host + prokliky `/login` a `/courses`), `test_navbar_items_for_student` ř. 76–91 (student + prokliky `/home` a `/courses`), `test_navbar_items_for_lector` ř. 107–117 (lektor + lektorské akce) | pokryto |
 
 ---
