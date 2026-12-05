@@ -171,3 +171,58 @@ class TestCourseEnrollment:
         # Hlavní kontrola 2 (TC-04 očekávaný výsledek 2): uživatel nesmí mít možnost otevřít formulář ani pro přímou URL obsazeného termínu
         detail_page.open_enrollment_url_directly(full_id)
         expect(detail_page.registration_form).not_to_be_visible()
+
+    def test_enrollment_rejected_invalid_ico_format(self, page: Page, registered_user):
+        """
+        TC-05 (US04 / US-12): Odmítnutí registrace na termín s neplatným IČO.
+        Kroky:
+        1. Přihlas se jako student a otevři formulář pro zápis na volný termín kurzu.
+        2. Vyplň platný 9místný telefon a neplatné IČO (ProfileData.INVALID_ICO).
+        3. Odešli přihlášku a ověř, že požadavek na zápis není odeslán a zobrazí se validační chyba IČO.
+        Očekávaný výsledek:
+        Formulář neodešle POST požadavek na zápis, uživatel zůstává na /courses/{id}/register a pod polem IČO se zobrazí chyba ico_error.
+        """
+        login_page = LoginPage(page).open()
+        login_page.login(registered_user["email"], registered_user["password"])
+
+        detail_page = CourseDetailPage(page, course_id=CourseEnrollmentData.TARGET_COURSE_ID).open()
+        detail_page.open_enrollment_for_available_term()
+
+        enroll_requests: list[str] = []
+        page.on(
+            "request",
+            lambda req: enroll_requests.append(req.url)
+            if "enroll" in req.url and req.method == "POST"
+            else None,
+        )
+
+        detail_page.submit_enrollment(
+            phone=ProfileData.VALID_PHONE,
+            ico=ProfileData.INVALID_ICO,
+        )
+
+        assert len(enroll_requests) == 0, (
+            f"Při neplatném IČO nesmí být odeslán POST požadavek na zápis, zachyceno: {enroll_requests}"
+        )
+        expect(page).to_have_url(re.compile(r"/courses/\d+/register"))
+        expect(detail_page.ico_error).to_be_visible()
+        expect(detail_page.registration_form).to_be_visible()
+
+    def test_guest_cannot_open_enrollment_form_directly(self, page: Page):
+        """
+        TC-06 (US04 / US-12): Nepřihlášený návštěvník nemá přístup k registračnímu formuláři termínu ani přes přímou URL.
+        Kroky:
+        1. Jako nepřihlášený návštěvník otevři detail kurzu (/courses/1) a zjisti ID volného termínu.
+        2. Ověř, že v UI není zobrazeno žádné tlačítko 'Nezávazná registrace'.
+        3. Otevři přímo URL /courses/{available_id}/register.
+        Očekávaný výsledek:
+        Nepřihlášený návštěvník nevidí tlačítko zápisu a ani přes přímou URL se mu nezobrazí formulář registration_form.
+        """
+        detail_page = CourseDetailPage(page, course_id=CourseEnrollmentData.TARGET_COURSE_ID).open()
+        available_ids = detail_page.get_available_capacity_iteration_ids()
+        assert len(available_ids) > 0, "Předpoklad: kurz musí obsahovat alespoň jeden volný termín"
+        expect(detail_page.registration_buttons).to_have_count(0)
+
+        detail_page.open_enrollment_url_directly(available_ids[0])
+        expect(detail_page.registration_form).not_to_be_visible()
+        expect(detail_page.nav_login).to_be_visible()

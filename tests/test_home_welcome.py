@@ -1,5 +1,5 @@
 from playwright.sync_api import Page, expect
-from pages import RegisterPage, CoursesPage, HomePage
+from pages import RegisterPage, LoginPage, CoursesPage, HomePage
 from data.test_data import HomeWelcomeData
 from utils.helpers import generate_user_data
 
@@ -82,3 +82,26 @@ class TestHomeWelcome:
         expect(home_page.nav_login).to_be_visible()
         expect(home_page.nav_logout).not_to_be_visible()
         expect(courses_page.courses_section).to_be_visible()
+
+    def test_logged_in_user_sees_personalized_welcome_on_home(self, page: Page, registered_user):
+        """
+        TC-04 (US-17): Přihlášený existující uživatel vidí po přechodu na /home osobní uvítání se svým jménem.
+        Kroky:
+        1. Přihlas se existujícím studentským účtem přes /login.
+        2. Přejdi v horní navigaci na 'Domů' (/home).
+        3. Ověř viditelnost sekce home_section a přesný text 'Vítej uživateli <Jméno>!'.
+        Očekávaný výsledek:
+        Po standardním přihlášení zobrazí stránka /home personalizované uvítání se jménem přihlášeného uživatele.
+        """
+        login_page = LoginPage(page).open()
+        login_page.login(registered_user["email"], registered_user["password"])
+
+        courses_page = CoursesPage(page)
+        courses_page.click_home_navigation()
+
+        home_page = HomePage(page)
+        expect(page).to_have_url(home_page.URL)
+        expect(home_page.home_section).to_be_visible()
+        expect(home_page.home_section).to_have_text(
+            f"{HomeWelcomeData.WELCOME_PREFIX} {registered_user['name']}!"
+        )

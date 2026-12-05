@@ -1,5 +1,7 @@
 import pytest
+from playwright.sync_api import expect
 from pages import CoursesPage, CourseDetailPage, LoginPage
+from data.test_data import CourseEnrollmentData
 from utils.helpers import generate_course_data
 
 class TestCourses:
@@ -283,4 +285,64 @@ class TestCourses:
 
         response = resp_info.value
         assert response.status == 201, f"Očekáván HTTP status 201 Created, získáno: {response.status}"
+
+    def test_courses_catalog_displays_course_descriptions_for_guest(self, page):
+        """
+        CRS-15 (US-09): Katalog kurzů zobrazuje nepřihlášenému návštěvníkovi i popis kurzu.
+        Kroky:
+        1. Otevři stránku katalogu kurzů (/courses) jako anonymní návštěvník.
+        2. Ověř, že karty kurzů obsahují viditelný a neprázdný popis (course_description).
+        Očekávaný výsledek:
+        Na stránce katalogu je zobrazen popis kurzu s neprázdným textem a uživatel zůstává nepřihlášen.
+        """
+        courses_page = CoursesPage(page).open()
+        expect(courses_page.course_descriptions.first).to_be_visible()
+        assert courses_page.course_descriptions.count() > 0, "Katalog kurzů musí zobrazovat popisy kurzů"
+        assert courses_page.course_descriptions.first.inner_text().strip() != "", (
+            "Popis kurzu na kartě v katalogu nesmí být prázdný"
+        )
+        expect(courses_page.nav_login).to_be_visible()
+
+    def test_course_detail_displays_term_capacity_for_guest(self, page):
+        """
+        CRS-16 (US-10): Detail kurzu zobrazuje anonymnímu návštěvníkovi u termínů jejich obsazenost.
+        Kroky:
+        1. Otevři detail kurzu (/courses/1) bez přihlášení.
+        2. Ověř, že vypsané termíny obsahují údaj o obsazenosti ('Kapacita: X / Y').
+        3. Ověř, že vyparsované počty obsazenosti a kapacity dávají smysl (capacity > 0, enrolled >= 0).
+        Očekávaný výsledek:
+        Návštěvník na detailu kurzu vidí seznam termínů včetně zobrazené obsazenosti u každého běhu.
+        """
+        detail_page = CourseDetailPage(page, course_id=CourseEnrollmentData.TARGET_COURSE_ID).open()
+        expect(detail_page.iterations_heading).to_be_visible()
+        expect(detail_page.iterations.first).to_be_visible()
+        expect(detail_page.iterations.first).to_contain_text("Kapacita:")
+
+        stats = detail_page.get_iteration_capacity_stats()
+        assert len(stats) > 0, "Na detailu kurzu musí být zobrazena obsazenost alespoň jednoho termínu"
+        assert all(item["capacity"] > 0 and item["enrolled"] >= 0 for item in stats), (
+            f"Neplatné hodnoty obsazenosti termínů: {stats}"
+        )
+
+    def test_guest_and_student_cannot_see_participants_button_on_course_detail(self, page, registered_user):
+        """
+        CRS-17 (US-16): Nepřihlášený návštěvník ani běžný student nevidí tlačítko přehledu přihlášených účastníků.
+        Kroky:
+        1. Jako anonymní návštěvník otevři detail kurzu (/courses/1) a ověř absenci tlačítek 'Přihlášení'.
+        2. Přihlas se jako běžný student a znovu otevři detail kurzu (/courses/1).
+        3. Ověř, že ani běžný student nevidí tlačítka 'Přihlášení'.
+        Očekávaný výsledek:
+        Tlačítko 'Přihlášení' pro zobrazení seznamu studentů není viditelné pro návštěvníka ani pro běžného studenta.
+        """
+        detail_page = CourseDetailPage(page, course_id=CourseEnrollmentData.TARGET_COURSE_ID).open()
+        expect(detail_page.iterations_heading).to_be_visible()
+        expect(detail_page.participants_buttons).to_have_count(0)
+
+        login_page = LoginPage(page).open()
+        login_page.login(registered_user["email"], registered_user["password"])
+
+        detail_page = CourseDetailPage(page, course_id=CourseEnrollmentData.TARGET_COURSE_ID).open()
+        expect(detail_page.nav_logout).to_be_visible()
+        expect(detail_page.iterations_heading).to_be_visible()
+        expect(detail_page.participants_buttons).to_have_count(0)
 

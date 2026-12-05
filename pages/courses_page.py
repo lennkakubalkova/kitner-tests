@@ -24,6 +24,7 @@ class CoursesPage(BasePage):
         # Course card element locators
         self.course_cards = page.locator('div[data-test^="course_"], div[data-testid^="course_"]')
         self.course_names = page.locator('h2[data-test="course_name"], h2[data-testid="course_name"]')
+        self.course_descriptions = page.locator('p[data-test="course_description"], p[data-testid="course_description"]')
         self.course_capacities = page.locator('p[data-test="course_capacity"], p[data-testid="course_capacity"]')
         self.course_prices = page.locator('p[data-test="course_price"], p[data-testid="course_price"]')
         self.detail_buttons = page.locator('button[data-test="registration_link"]:has-text("Chci vidět více")')

@@ -91,3 +91,21 @@ class TestCourseIteration:
         # Kontrola přímého přístupu k formuláři tvorby termínu (TC-02 očekávaný výsledek 2)
         courses_page.open_create_iteration_page(CourseIterationData.TARGET_COURSE_ID)
         expect(courses_page.iteration_form).not_to_be_visible()
+
+    def test_guest_cannot_create_iteration_directly(self, page: Page):
+        """
+        TC-03 (US05 / US-15): Anonymní návštěvník nemá přístup k vypsání termínu ani přes přímou URL.
+        Kroky:
+        1. Jako nepřihlášený návštěvník otevři katalog kurzů (/courses) a ověř absenci tlačítka 'Přidat iteraci'.
+        2. Otevři přímo URL /courses/1/create-iteration.
+        3. Ověř, že formulář pro vypsání termínu není viditelný a uživatel zůstává nepřihlášen.
+        Očekávaný výsledek:
+        Návštěvník nevidí tlačítko 'Přidat iteraci' a ani přes přímou URL se mu neotevře formulář tvorby termínu.
+        """
+        courses_page = CoursesPage(page).open()
+        expect(courses_page.nav_login).to_be_visible()
+        expect(courses_page.add_iteration_buttons).to_have_count(0)
+
+        courses_page.open_create_iteration_page(CourseIterationData.TARGET_COURSE_ID)
+        expect(courses_page.iteration_form).not_to_be_visible()
+        expect(courses_page.nav_login).to_be_visible()

@@ -70,3 +70,17 @@ class TestProfile:
         assert "/profile" in page.url, f"Očekávána URL /profile, získáno: {page.url}"
         profile_page.form.wait_for(state="visible", timeout=10000)
         assert profile_page.form.is_visible(), "Formulář profilu musí být zobrazen"
+
+    def test_guest_cannot_access_profile_page_directly(self, page: Page):
+        """
+        PRF-04 (US-18): Nepřihlášený návštěvník nemá přístup na stránku /profile.
+        Kroky:
+        1. Bez přihlášení otevři přímo URL /profile.
+        2. Ověř, že formulář profilu není viditelný a v navigaci zůstává stav nepřihlášeného uživatele.
+        Očekávaný výsledek:
+        Anonymnímu návštěvníkovi se formulář profilu nezobrazí a zůstává nepřihlášen.
+        """
+        profile_page = ProfilePage(page).open()
+        expect(profile_page.form).not_to_be_visible()
+        expect(profile_page.nav_login).to_be_visible()
+        expect(profile_page.nav_logout).not_to_be_visible()

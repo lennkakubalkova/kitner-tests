@@ -13,7 +13,7 @@ class BasePage:
         # Navbar locators using data-test / data-testid
         self.navigation = page.locator('[data-test="navigation"], [data-testid="navigation"]')
         self.nav_brand = page.locator('a[data-test="navigation_home_link"], a[data-testid="navigation_home_link"]')
-        self.nav_courses = page.locator('li[data-test="navigation_home_list_item"] a[data-test="courses_link"]')
+        self.nav_courses = page.locator('li[data-test="navigation_home_list_item"] a[data-test="courses_link"][href="/courses"]')
         self.nav_login = page.locator('li[data-test="navigation_login_item"] a[data-test="login_link"]')
         self.nav_logout = page.locator('li[data-test="navigation_logout_item"] a[data-test="logout_button"]')
         self.nav_home = page.locator('a[data-test="home_link"], a[data-testid="home_link"]')
@@ -59,6 +59,23 @@ class BasePage:
         expect(self.nav_home).to_be_visible()
         self.nav_home.click()
         expect(self.page).to_have_url(f"{self.BASE_URL}/home")
+
+    def click_courses_navigation(self):
+        """Clicks Courses link in navbar and waits for navigation to /courses."""
+        expect(self.nav_courses).to_be_visible()
+        self.nav_courses.click()
+        expect(self.page).to_have_url(f"{self.BASE_URL}/courses")
+
+    def click_login_navigation(self):
+        """Clicks Login link in navbar and waits for navigation to /login."""
+        expect(self.nav_login).to_be_visible()
+        self.nav_login.click()
+        expect(self.page).to_have_url(f"{self.BASE_URL}/login")
+
+    def reload_page(self):
+        """Reloads current page and waits for network idle state."""
+        self.page.reload()
+        self.page.wait_for_load_state("networkidle")
 
     def get_error_texts(self) -> list[str]:
         """Returns all currently visible error message strings on the page."""
