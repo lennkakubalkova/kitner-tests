@@ -1,4 +1,19 @@
 {
+  "ochrana-testu": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,runpy; runpy.run_path('utils/guard_tests_hook.py' if os.path.exists('utils/guard_tests_hook.py') else '../utils/guard_tests_hook.py', run_name='__main__')\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "bug-report-dod": {
     "Stop": [
       {
