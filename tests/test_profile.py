@@ -1,6 +1,6 @@
 import pytest
 from playwright.sync_api import Page, expect
-from pages import LoginPage, ProfilePage
+from pages import LoginPage, ProfilePage, HomePage
 from data.test_data import ProfileData, ErrorMessages
 
 class TestProfile:
@@ -28,10 +28,13 @@ class TestProfile:
         Akceptační kritérium US-18:
         'Po úspěšném uložení formuláře je uživatel informován o provedené aktualizaci
         a přesměrován na domovskou stránku.'
-        Asserts:
-        1. Vyplnění platného IČO (27082440) a telefonu (777123456).
-        2. Odeslání formuláře přesměruje uživatele na /home (dle specifikace).
-        3. Návrat do /profile ověří, že zadané IČO a telefon jsou perzistentně uloženy.
+        Kroky:
+        1. Přihlas se jako běžný student a otevři stránku /profile.
+        2. Vyplň platné IČO (27082440) a kontaktní telefon (777123456) a klikni na 'Uložit'.
+        3. Ověř přesměrování na domovskou stránku (/home) a zobrazení potvrzovací zprávy o uložení profilu (status_div).
+        4. Znovu otevři /profile a ověř, že zadané IČO a telefon jsou trvale uloženy.
+        Očekávaný výsledek:
+        Po uložení profilu je uživatel přesměrován na /home, v rozhraní se zobrazí potvrzení o provedené aktualizaci (status_div) a po návratu na /profile jsou nové hodnoty IČO a telefonu trvale uloženy.
         """
         login_page = LoginPage(page).open()
         login_page.login(registered_user["email"], registered_user["password"])
@@ -39,12 +42,10 @@ class TestProfile:
         profile_page = ProfilePage(page).open()
         profile_page.update_profile(ico=ProfileData.VALID_ICO, phone=ProfileData.VALID_PHONE)
 
-        # Podle specifikace US-18 je uživatel po uložení přesměrován na domovskou stránku
-        try:
-            page.wait_for_url("**/home*", timeout=5000)
-        except Exception:
-            page.wait_for_load_state("networkidle")
-        assert "/home" in page.url or "/profile" in page.url, f"Očekáváno přesměrování po uložení, získáno: {page.url}"
+        # Jednoznačné ověření přesměrování a potvrzovací zprávy dle specifikace US-18 (bez skrývání selhání)
+        home_page = HomePage(page)
+        expect(page).to_have_url(home_page.URL)
+        expect(profile_page.status_message).to_be_visible()
 
         # Ověření perzistence dat v profilu
         profile_page.open()

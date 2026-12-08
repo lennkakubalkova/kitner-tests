@@ -16,6 +16,7 @@ class ProfilePage(BasePage):
         self.phone_label = page.locator('label[data-test="profile_phone_label"], label[data-testid="profile_phone_label"]')
         self.phone_input = page.locator('input[data-test="profile_phone_input"]')
         self.save_button = page.locator('form[data-test="profile_form"] button[data-test="registration_link"]:has-text("Uložit")')
+        self.status_message = page.locator('[data-test="status_div"], [data-testid="status_div"]')
         self.resend_verification_button = page.locator(
             'button[data-test="resend_verification_button"], button[data-testid="resend_verification_button"]'
         )
@@ -49,10 +50,7 @@ class ProfilePage(BasePage):
         if phone is not None:
             self.phone_input.fill(phone)
         self.save_button.click()
-        try:
-            self.page.wait_for_url("**/home*", timeout=5000)
-        except Exception:
-            self.page.wait_for_load_state("networkidle")
+        self.page.wait_for_load_state("networkidle")
 
     def get_values(self) -> dict:
         """Return currently loaded input values in profile."""

@@ -22,20 +22,45 @@ def playwright_instance():
 @pytest.fixture(scope="session")
 def browser(playwright_instance):
     """Launches the shared browser instance using central configuration."""
-    browser = playwright_instance.chromium.launch(
-        headless=Config.HEADLESS,
-        args=Config.BROWSER_ARGS
-    )
-    yield browser
-    browser.close()
+    state = {
+        "instance": playwright_instance.chromium.launch(
+            headless=Config.HEADLESS,
+            args=Config.BROWSER_ARGS
+        )
+    }
+
+    def _get_browser():
+        if not state["instance"].is_connected():
+            state["instance"] = playwright_instance.chromium.launch(
+                headless=Config.HEADLESS,
+                args=Config.BROWSER_ARGS
+            )
+        return state["instance"]
+
+    state["get"] = _get_browser
+    yield state["instance"]
+    try:
+        if state["instance"].is_connected():
+            state["instance"].close()
+    except Exception:
+        pass
 
 @pytest.fixture(scope="function")
-def page(browser, request):
+def page(playwright_instance, browser, request):
     """Creates a new isolated browser context and page for each test with automatic evidence capture on failure."""
     evidence_dir = os.environ.get("EVIDENCE_DIR", os.path.join("docs", "evidence"))
     tracing_enabled = os.environ.get("PLAYWRIGHT_TRACING", "1") == "1"
 
-    context = browser.new_context(viewport=Config.VIEWPORT)
+    active_browser = browser
+    ephemeral_browser = None
+    if not active_browser.is_connected():
+        ephemeral_browser = playwright_instance.chromium.launch(
+            headless=Config.HEADLESS,
+            args=Config.BROWSER_ARGS
+        )
+        active_browser = ephemeral_browser
+
+    context = active_browser.new_context(viewport=Config.VIEWPORT)
     if tracing_enabled:
         try:
             context.tracing.start(screenshots=True, snapshots=True, sources=True)
@@ -60,10 +85,18 @@ def page(browser, request):
 
         safe_name = re.sub(r"[^\w\-.]", "_", request.node.name)
 
-        # 1. Uložení screenshotu stavu stránky při selhání
+        # 1. Uložení screenshotu stavu stránky při selhání (u extrémně vysokých stránek viewport, aby nedošlo k OOM pádu Chromia)
         screenshot_path = os.path.join(screenshots_dir, f"{safe_name}.png")
+        use_full_page = True
         try:
-            page.screenshot(path=screenshot_path, full_page=True, timeout=5000)
+            scroll_height = page.evaluate("() => document.documentElement ? document.documentElement.scrollHeight : 0")
+            if scroll_height and scroll_height > 8000:
+                use_full_page = False
+        except Exception:
+            use_full_page = False
+
+        try:
+            page.screenshot(path=screenshot_path, full_page=use_full_page, timeout=5000)
         except Exception:
             try:
                 page.screenshot(path=screenshot_path, full_page=False, timeout=3000)
@@ -84,7 +117,15 @@ def page(browser, request):
             except Exception:
                 pass
 
-    context.close()
+    try:
+        context.close()
+    except Exception:
+        pass
+    if ephemeral_browser is not None:
+        try:
+            ephemeral_browser.close()
+        except Exception:
+            pass
 
 @pytest.fixture(scope="session")
 def lector_credentials():

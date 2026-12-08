@@ -45,27 +45,28 @@ class TestCourses:
 
     def test_lector_can_open_create_course_modal(self, page, lector_credentials):
         """
-        CRS-03: Lektor může otevřít modální okno pro vytvoření kurzu.
-        Kontroly:
-        1. Klik na tlačítko 'Přidat kurz'.
-        2. Zobrazení modálního kontejneru data-test='course_form_container'.
-        3. Přítomnost všech formulářových prvků (název, popis, kapacita, cena, tlačítko vytvořit).
+        CRS-03 (US-14): Lektor může otevřít formulář pro vytvoření nového kurzu.
+        Kroky:
+        1. Přihlas se jako lektor a otevři katalog kurzů (/courses).
+        2. Ověř viditelnost tlačítka 'Přidat kurz' a klikni na něj.
+        3. Ověř automatickým čekáním frameworku zobrazení kontejneru formuláře (course_form_container) a všech formulářových polí (název, popis, kapacita, cena, tlačítko vytvořit).
+        Očekávaný výsledek:
+        Po kliknutí na 'Přidat kurz' se zobrazí formulář pro vytvoření kurzu se všemi povinnými vstupními poli a odesílacím tlačítkem.
         """
         login_page = LoginPage(page).open()
         login_page.login(lector_credentials["email"], lector_credentials["password"])
 
         courses_page = CoursesPage(page).open()
-        assert courses_page.add_course_button.is_visible(), "Lektor musí vidět tlačítko Přidat kurz"
+        expect(courses_page.add_course_button).to_be_visible()
 
         courses_page.add_course_button.click()
-        courses_page.modal_container.wait_for(state="visible", timeout=5000)
 
-        assert courses_page.modal_container.is_visible(), "Modální okno musí být zobrazeno"
-        assert courses_page.modal_name_input.is_visible(), "Pole pro název kurzu musí být viditelné"
-        assert courses_page.modal_description_input.is_visible(), "Pole pro popis kurzu musí být viditelné"
-        assert courses_page.modal_capacity_input.is_visible(), "Pole pro kapacitu musí být viditelné"
-        assert courses_page.modal_price_input.is_visible(), "Pole pro cenu musí být viditelné"
-        assert courses_page.modal_submit_button.is_visible(), "Tlačítko Vytvořit kurz musí být viditelné"
+        expect(courses_page.modal_container).to_be_visible()
+        expect(courses_page.modal_name_input).to_be_visible()
+        expect(courses_page.modal_description_input).to_be_visible()
+        expect(courses_page.modal_capacity_input).to_be_visible()
+        expect(courses_page.modal_price_input).to_be_visible()
+        expect(courses_page.modal_submit_button).to_be_visible()
 
     def test_lector_can_create_new_course(self, page, lector_credentials):
         """
