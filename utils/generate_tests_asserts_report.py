@@ -2354,6 +2354,119 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         for sa in agentic.get("subagents", [])
     )
 
+    # Inline lokalizace problémů přímo v kartách metrik (soubor + řádek + název testu/metody)
+    def _render_metric_findings(entries: list[str], label: str, ok_text: str = "✅ Žádný problém") -> str:
+        if not entries:
+            return f'<div class="metric-ok">{html.escape(ok_text)}</div>'
+        li_html = "".join(f"<li>{item}</li>" for item in entries)
+        return (
+            f'<details class="metric-details" open>'
+            f'<summary>{html.escape(label)} ({len(entries)})</summary>'
+            f'<ul class="metric-list">{li_html}</ul>'
+            f"</details>"
+        )
+
+    flagged_kpi_entries = [
+        f'<code>{html.escape(t["rel_path"])}:L{t["line"]}</code> · <strong>{html.escape(t["name"])}</strong> ({html.escape(fl["text"])})'
+        for t in inventory["tests"]
+        for fl in t["flags"]
+    ]
+    noop_and_empty_entries = [
+        f'<code>{html.escape(a["file"])}:L{a["line"]}</code> · <strong>{html.escape(a["test_name"])}</strong> — {html.escape(a["reason"])}'
+        for a in q["noop_asserts"]
+    ] + [
+        f'<code>{html.escape(t["file"])}:L{t["line"]}</code> · <strong>{html.escape(t["test_name"])}</strong> — 0 assertů'
+        for t in q["tests_without_asserts"]
+    ]
+    wait_metric_entries = [
+        f'<code>{html.escape(w["file"])}:L{w["line"]}</code> · <strong>{html.escape(w["context"])}</strong> — <code>{html.escape(w["expression"])}</code>'
+        for w in q["hardcoded_waits"]
+    ]
+    direct_loc_metric_entries = [
+        f'<code>{html.escape(l["file"])}:L{l["line"]}</code> · <strong>{html.escape(l["context"])}</strong> — <code>{html.escape(l["selector"])}</code>'
+        for l in q["direct_locators_in_tests"]
+    ]
+    fragile_loc_metric_entries = [
+        f'<code>{html.escape(l["file"])}:L{l["line"]}</code> · <strong>{html.escape(l["context"])}</strong> — <code>{html.escape(l["selector"])}</code>'
+        for l in q["fragile_locators"]
+    ]
+    us_oos_ids = [st["id"] for st in cov["stories"] if st["status"] == "out_of_scope"]
+    us_ok_msg = (
+        f"✅ Všechny US v rozsahu pokryty (mimo rozsah: {', '.join(us_oos_ids)})"
+        if us_oos_ids
+        else "✅ Všechny US v rozsahu pokryty"
+    )
+    us_gap_entries = []
+    for st in cov["stories"]:
+        if st["status"] in ("partial", "missing"):
+            refs = ", ".join(
+                f'<code>{html.escape(t["rel_path"])}:L{t["line"]}</code> ({html.escape(t["name"])})'
+                for t in st["tests"][:2]
+            )
+            ref_suffix = f" · {refs}" if refs else " · žádný test v <code>tests/</code>"
+            us_gap_entries.append(
+                f'<strong>{html.escape(st["id"])}</strong> ({html.escape(st["status_label"])}) — {html.escape(st["title"])}{ref_suffix}'
+            )
+    polarity_gap_entries = []
+    for st in cov["stories"]:
+        if st["status"] == "out_of_scope":
+            continue
+        if st["negative_count"] == 0 or st["positive_count"] == 0:
+            missing_side = "0 negativních testů" if st["negative_count"] == 0 else "0 pozitivních testů"
+            first_ref = (
+                f'<code>{html.escape(st["tests"][0]["rel_path"])}:L{st["tests"][0]["line"]}</code> · <strong>{html.escape(st["tests"][0]["name"])}</strong>'
+                if st["tests"]
+                else "<code>tests/</code> (chybí test)"
+            )
+            polarity_gap_entries.append(
+                f'<strong>{html.escape(st["id"])}</strong> ({missing_side}) — {first_ref}'
+            )
+    cbs_gap_entries = [
+        f'<strong>{html.escape(c["id"])}</strong> ({html.escape(c["status_label"])}) — {html.escape(c["name"])} ({", ".join(c["us_ids"])})'
+        for c in cov["critical_scenarios"]
+        if c["status"] != "full"
+    ]
+    run_fail_metric_entries = [
+        f'<code>{html.escape(ft["file"])}:L{ft["line"]}</code> · <strong>{html.escape(ft["clean_name"])}</strong>'
+        for ft in run.get("failed_tests", [])
+    ] + [
+        f'<span class="pill pill-warn">FLAKY</span> <code>{html.escape(fl["file"])}:L{fl["line"]}</code> · <strong>{html.escape(fl["name"])}</strong> ({fl["fails"]}/{fl["runs"]} pádů)'
+        for fl in run.get("flaky_tests", [])
+    ]
+    bug_metric_entries = [
+        f'<a href="./bug_report.html#{html.escape(d["id"])}" style="color:var(--accent);font-weight:700;">{html.escape(d["id"])}</a> [{html.escape(d["severity"])}] · <code>{html.escape(d["file"])}:L{d["line"]}</code> · <strong>{html.escape(d["test_name"].split("[")[0])}</strong>'
+        for d in defects.get("items", [])
+    ] + [
+        f'<span class="pill pill-err">PROD</span> <strong>{html.escape(str(eb.get("id", "PROD")))}</strong> — {html.escape(str(eb.get("title", "")))} (<code>{html.escape(str(eb.get("linked_test", "chybí test")))}</code>)'
+        for eb in escaped.get("bugs", [])
+    ]
+    git_dirty_entries = [
+        f'<span class="pill pill-warn">{html.escape(uf["status"])}</span> <code>{html.escape(uf["path"])}</code>'
+        for uf in git.get("uncommitted_files", [])
+    ]
+    disabled_hook_entries = [
+        f'<code>{html.escape(hk["file"])}:L{hk["line"]}</code> · <strong>{html.escape(hk["name"])}</strong> (vypnuto)'
+        for hk in agentic.get("hooks", [])
+        if not hk["enabled"]
+    ]
+
+    kpi_flags_inline = _render_metric_findings(flagged_kpi_entries, "Kde je porušení", "✅ 0 porušení")
+    noop_inline = _render_metric_findings(noop_and_empty_entries, "Kde je problém")
+    waits_inline = _render_metric_findings(wait_metric_entries, "Kde je tvrdé čekání")
+    direct_loc_inline = _render_metric_findings(direct_loc_metric_entries, "Kde je lokátor mimo POM")
+    fragile_loc_inline = _render_metric_findings(fragile_loc_metric_entries, "Kde jsou křehké lokátory")
+    us_gap_inline = _render_metric_findings(us_gap_entries, "Nepokryté / částečné US", us_ok_msg)
+    polarity_gap_inline = _render_metric_findings(
+        polarity_gap_entries,
+        "US bez negativních / pozitivních testů",
+        "✅ Každá US v rozsahu má pozitivní i negativní testy",
+    )
+    cbs_gap_inline = _render_metric_findings(cbs_gap_entries, "Neúplné kritické scénáře", "✅ Všech 6 kritických scénářů plně pokryto")
+    run_fail_inline = _render_metric_findings(run_fail_metric_entries, "Padající / flaky testy (soubor + test)", "✅ Všechny testy v posledním běhu prošly")
+    bugs_inline = _render_metric_findings(bug_metric_entries, "Nalezené vady (soubor + test)", "✅ Žádné otevřené vady")
+    git_dirty_inline = _render_metric_findings(git_dirty_entries, "Necommitnuté soubory", "✅ Čistý Git strom")
+    agentic_warn_inline = _render_metric_findings(disabled_hook_entries, "Vypnuté hooky", "✅ Všechny ochranné hooky zapnuty")
+
     return f"""<!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -2752,6 +2865,41 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
     .q-val.warn {{ color: var(--warn); }}
     .q-val.err {{ color: var(--err); }}
     .q-sub {{ font-size: 0.78rem; color: var(--muted); margin-top: 3px; }}
+    .metric-ok {{
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--ok);
+    }}
+    .metric-details {{
+      margin-top: 8px;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+    }}
+    .metric-details summary {{
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--warn);
+      list-style: none;
+    }}
+    .metric-details summary::-webkit-details-marker {{ display: none; }}
+    .metric-list {{
+      margin: 6px 0 0;
+      padding-left: 16px;
+      max-height: 170px;
+      overflow-y: auto;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--text);
+    }}
+    .metric-list li {{
+      margin-bottom: 3px;
+      word-break: break-word;
+    }}
+    .metric-list code {{
+      font-size: 0.71rem;
+      color: var(--accent);
+    }}
 
     .stacked-bar {{
       display: flex;
@@ -2922,6 +3070,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         <div class="kpi-label">Kvalitativní porušení</div>
         <div class="kpi-value">{s["error_flags"]}</div>
         <div class="kpi-sub">celkem upozornění: {s["total_flags"]}</div>
+        {kpi_flags_inline}
       </div>
     </section>
 
@@ -2932,21 +3081,25 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
           <div class="q-title">Asserty, které nic neověřují / testy bez ověření</div>
           <div class="q-val {"ok" if (s["noop_asserts_count"] + s["tests_without_asserts_count"]) == 0 else "err"}">{s["noop_asserts_count"] + s["tests_without_asserts_count"]}</div>
           <div class="q-sub">prázdné / x==x / True: <strong>{s["noop_asserts_count"]}</strong> · testy bez assertu: <strong>{s["tests_without_asserts_count"]}</strong></div>
+          {noop_inline}
         </div>
         <div class="q-box">
           <div class="q-title">Natvrdo zadaná čekání</div>
           <div class="q-val {"ok" if s["hardcoded_waits_count"] == 0 else "err"}">{s["hardcoded_waits_count"]}</div>
           <div class="q-sub"><code>time.sleep</code> / <code>wait_for_timeout</code> (tests/ i pages/)</div>
+          {waits_inline}
         </div>
         <div class="q-box">
           <div class="q-title">Lokátory přímo v testech mimo POM</div>
           <div class="q-val {"ok" if s["direct_locators_in_tests_count"] == 0 else "err"}">{s["direct_locators_in_tests_count"]}</div>
           <div class="q-sub">přímá volání <code>page.locator</code> / <code>get_by_*</code> v <code>tests/</code></div>
+          {direct_loc_inline}
         </div>
         <div class="q-box">
           <div class="q-title">Odolné vs. křehké lokátory ({s["locators_total"]} celkem)</div>
           <div class="q-val {"ok" if s["locators_fragile"] == 0 else "warn"}">{s["locators_resilient"]} / {s["locators_fragile"]}</div>
           <div class="q-sub">odolné: <strong>{s["locators_resilient_pct"]} %</strong> (test-id {sub["test_id"]}, role {sub["role"]}, text {sub["text"]}) · křehké: <strong>{s["locators_fragile_pct"]} %</strong> (CSS {sub["css_fragile"]}, XPath {sub["xpath"]})</div>
+          {fragile_loc_inline}
         </div>
       </div>
 
@@ -2979,16 +3132,19 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
           <div class="q-title">User Stories – stavy pokrytí</div>
           <div class="q-val ok">{s["us_full"]} plně · {s["us_partial"]} částečně</div>
           <div class="q-sub">chybí test: <strong>{s["us_missing"]}</strong> · mimo rozsah: <strong>{s["us_out_of_scope"]}</strong> (celkem {len(cov["stories"])} položek)</div>
+          {us_gap_inline}
         </div>
         <div class="q-box">
           <div class="q-title">Poměr pozitivních a negativních testů</div>
           <div class="q-val">{s["positive_tests"]} / {s["negative_tests"]}</div>
           <div class="q-sub">pozitivní: <strong>{s["positive_pct"]} %</strong> · negativní / hraniční: <strong>{s["negative_pct"]} %</strong></div>
+          {polarity_gap_inline}
         </div>
         <div class="q-box">
           <div class="q-title">Kritické byznysové scénáře ({s["critical_total"]})</div>
           <div class="q-val {"ok" if s["critical_missing"] == 0 else "err"}">{s["critical_full"]} plně · {s["critical_partial"]} částečně</div>
           <div class="q-sub">nepokryté kritické scénáře: <strong>{s["critical_missing"]}</strong></div>
+          {cbs_gap_inline}
         </div>
       </div>
 
@@ -3033,21 +3189,25 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
           <div class="q-title">🏃 Poslední běh testů</div>
           <div class="q-val {"ok" if run.get("failed", 0) + run.get("errors", 0) == 0 else "warn"}">{run.get("passed", 0)} / {run.get("total", 0)}</div>
           <div class="q-sub">prošlo: <strong>{run.get("passed", 0)}</strong> ({run.get("pass_rate_pct", 0.0)} %) · spadlo: <strong>{run.get("failed", 0) + run.get("errors", 0)}</strong> · flaky: <strong>{len(run.get("flaky_tests", []))}</strong></div>
+          {run_fail_inline}
         </div>
         <div class="q-box">
           <div class="q-title">🐛 Chyby (DÚ 6 &amp; Produkce)</div>
           <div class="q-val {"ok" if defects.get("count", 0) == 0 else "err"}">{defects.get("count", 0)} vad · {len(escaped.get("bugs", []))} prod</div>
           <div class="q-sub">Critical: <strong>{sev_counts.get("Critical", 0)}</strong> · Major: <strong>{sev_counts.get("Major", 0)}</strong> · Minor: <strong>{sev_counts.get("Minor", 0)}</strong> · uniklé aktualizovány: <strong>{html.escape(str(escaped.get("last_updated", "—")))}</strong></div>
+          {bugs_inline}
         </div>
         <div class="q-box">
           <div class="q-title">🗂️ Projekt &amp; Git stav</div>
           <div class="q-val">{html.escape(git["commit"])}</div>
           <div class="q-sub">větev <code>{html.escape(git["branch"])}</code> · dokumentů: <strong>{len(proj.get("docs", []))}</strong> · necommitnutých změn: <strong>{len(git.get("uncommitted_files", []))}</strong></div>
+          {git_dirty_inline}
         </div>
         <div class="q-box">
           <div class="q-title">🤖 Agentická vrstva (Lekce 9)</div>
           <div class="q-val ok">{len(agentic.get("hooks", []))}H · {len(agentic.get("skills", []))}S · {len(agentic.get("subagents", []))}A</div>
           <div class="q-sub">hooků: <strong>{len(agentic.get("hooks", []))}</strong> ({sum(1 for h in agentic.get("hooks", []) if h["enabled"])} zap.) · skillů: <strong>{len(agentic.get("skills", []))}</strong> · subagentů: <strong>{len(agentic.get("subagents", []))}</strong></div>
+          {agentic_warn_inline}
         </div>
       </div>
     </section>

@@ -396,6 +396,41 @@
     .q-val.warn { color: var(--warn); }
     .q-val.err { color: var(--err); }
     .q-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .metric-ok {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--ok);
+    }
+    .metric-details {
+      margin-top: 8px;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+    }
+    .metric-details summary {
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--warn);
+      list-style: none;
+    }
+    .metric-details summary::-webkit-details-marker { display: none; }
+    .metric-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      max-height: 170px;
+      overflow-y: auto;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .metric-list li {
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+    .metric-list code {
+      font-size: 0.71rem;
+      color: var(--accent);
+    }
 
     .stacked-bar {
       display: flex;
@@ -520,16 +555,16 @@
       <div class="live-box" data-section="report-header-meta">
         <div class="live-row">
           <span class="pulse" title="Auto-refresh aktivní"></span>
-          <span><strong>Datum a čas aktualizace přehledu:</strong> <time id="updatedAt" datetime="2026-12-08T11:14:58.500394">08.12.2026 11:14:58</time></span>
+          <span><strong>Datum a čas aktualizace přehledu:</strong> <time id="updatedAt" datetime="2026-12-08T11:46:14.395115">08.12.2026 11:46:14</time></span>
           <span>·</span>
           <span><strong>Auto-refresh:</strong> 10 s (<span id="countdown">10</span> s)</span>
           <span>·</span>
-          <span><strong>Git:</strong> <code>main@8d99006</code></span>
+          <span><strong>Git:</strong> <code>main@831faf4</code></span>
           <span class="pill pill-warn">lokální neuložené změny</span>
         </div>
         <div class="run-log-bar" data-section="last-run-log">
           <strong>Poslední záznam z <code>reports/run.log</code>:</strong>
-          <code id="lastRunLogEntry">[08.12.2026 11:14:58] [cli] Aktualizace přehledu: 16 souborů | 82 testů | 432 assertů (391 přímých, 41 PO) | porušení: 0</code>
+          <code id="lastRunLogEntry">[08.12.2026 11:46:14] [cli] Aktualizace přehledu: 16 souborů | 82 testů | 432 assertů (391 přímých, 41 PO) | porušení: 0</code>
         </div>
       </div>
     </div>
@@ -566,6 +601,7 @@
         <div class="kpi-label">Kvalitativní porušení</div>
         <div class="kpi-value">0</div>
         <div class="kpi-sub">celkem upozornění: 0</div>
+        <div class="metric-ok">✅ 0 porušení</div>
       </div>
     </section>
 
@@ -576,21 +612,25 @@
           <div class="q-title">Asserty, které nic neověřují / testy bez ověření</div>
           <div class="q-val ok">0</div>
           <div class="q-sub">prázdné / x==x / True: <strong>0</strong> · testy bez assertu: <strong>0</strong></div>
+          <div class="metric-ok">✅ Žádný problém</div>
         </div>
         <div class="q-box">
           <div class="q-title">Natvrdo zadaná čekání</div>
           <div class="q-val ok">0</div>
           <div class="q-sub"><code>time.sleep</code> / <code>wait_for_timeout</code> (tests/ i pages/)</div>
+          <div class="metric-ok">✅ Žádný problém</div>
         </div>
         <div class="q-box">
           <div class="q-title">Lokátory přímo v testech mimo POM</div>
           <div class="q-val ok">0</div>
           <div class="q-sub">přímá volání <code>page.locator</code> / <code>get_by_*</code> v <code>tests/</code></div>
+          <div class="metric-ok">✅ Žádný problém</div>
         </div>
         <div class="q-box">
           <div class="q-title">Odolné vs. křehké lokátory (123 celkem)</div>
           <div class="q-val warn">116 / 7</div>
           <div class="q-sub">odolné: <strong>94.3 %</strong> (test-id 116, role 0, text 0) · křehké: <strong>5.7 %</strong> (CSS 7, XPath 0)</div>
+          <details class="metric-details" open><summary>Kde jsou křehké lokátory (7)</summary><ul class="metric-list"><li><code>pages/base_page.py:L24</code> · <strong>__init__</strong> — <code>.text-error_clr</code></li><li><code>pages/portal_page.py:L11</code> · <strong>__init__</strong> — <code>a:has-text(&quot;Kalkulacka&quot;)</code></li><li><code>pages/portal_page.py:L12</code> · <strong>__init__</strong> — <code>a:has-text(&quot;Testovací login&quot;)</code></li><li><code>pages/portal_page.py:L13</code> · <strong>__init__</strong> — <code>a:has-text(&quot;NextDate&quot;)</code></li><li><code>pages/portal_page.py:L14</code> · <strong>__init__</strong> — <code>a:has-text(&quot;Registrace na kurz&quot;)</code></li><li><code>pages/portal_page.py:L15</code> · <strong>__init__</strong> — <code>a:has-text(&quot;(výpis)&quot;)</code></li><li><code>pages/portal_page.py:L16</code> · <strong>__init__</strong> — <code>a:has-text(&quot;Demo-login&quot;)</code></li></ul></details>
         </div>
       </div>
 
@@ -623,16 +663,19 @@
           <div class="q-title">User Stories – stavy pokrytí</div>
           <div class="q-val ok">18 plně · 0 částečně</div>
           <div class="q-sub">chybí test: <strong>0</strong> · mimo rozsah: <strong>1</strong> (celkem 19 položek)</div>
+          <div class="metric-ok">✅ Všechny US v rozsahu pokryty (mimo rozsah: US-01)</div>
         </div>
         <div class="q-box">
           <div class="q-title">Poměr pozitivních a negativních testů</div>
           <div class="q-val">45 / 37</div>
           <div class="q-sub">pozitivní: <strong>54.9 %</strong> · negativní / hraniční: <strong>45.1 %</strong></div>
+          <details class="metric-details" open><summary>US bez negativních / pozitivních testů (3)</summary><ul class="metric-list"><li><strong>US-07</strong> (0 pozitivních testů) — <code>tests/test_email_verification.py:L13</code> · <strong>test_guest_cannot_verify_email_without_authentication</strong></li><li><strong>US-10</strong> (0 negativních testů) — <code>tests/test_courses.py:L98</code> · <strong>test_course_detail_navigation_and_info</strong></li><li><strong>US-14</strong> (0 negativních testů) — <code>tests/test_courses.py:L46</code> · <strong>test_lector_can_open_create_course_modal</strong></li></ul></details>
         </div>
         <div class="q-box">
           <div class="q-title">Kritické byznysové scénáře (6)</div>
           <div class="q-val ok">6 plně · 0 částečně</div>
           <div class="q-sub">nepokryté kritické scénáře: <strong>0</strong></div>
+          <div class="metric-ok">✅ Všech 6 kritických scénářů plně pokryto</div>
         </div>
       </div>
 
@@ -677,21 +720,25 @@
           <div class="q-title">🏃 Poslední běh testů</div>
           <div class="q-val warn">69 / 82</div>
           <div class="q-sub">prošlo: <strong>69</strong> (84.1 %) · spadlo: <strong>13</strong> · flaky: <strong>0</strong></div>
+          <details class="metric-details" open><summary>Padající / flaky testy (soubor + test) (13)</summary><ul class="metric-list"><li><code>tests/test_course_enrollment.py:L137</code> · <strong>test_enrollment_full_capacity_disabled</strong></li><li><code>tests/test_course_filter.py:L12</code> · <strong>test_courses_search_by_keyword</strong></li><li><code>tests/test_course_filter.py:L35</code> · <strong>test_courses_filter_by_minimum_capacity</strong></li><li><code>tests/test_course_filter.py:L54</code> · <strong>test_courses_search_nonexistent_keyword</strong></li><li><code>tests/test_course_iteration.py:L12</code> · <strong>test_lector_can_create_new_course_iteration</strong></li><li><code>tests/test_course_iteration.py:L74</code> · <strong>test_regular_student_cannot_create_iteration</strong></li><li><code>tests/test_courses.py:L179</code> · <strong>test_courses_search_by_keyword</strong></li><li><code>tests/test_courses.py:L193</code> · <strong>test_courses_search_nonexistent_keyword</strong></li><li><code>tests/test_courses.py:L204</code> · <strong>test_courses_filter_by_minimum_capacity</strong></li><li><code>tests/test_forgot_password.py:L62</code> · <strong>test_forgot_password_registered_user_submission</strong></li><li><code>tests/test_profile.py:L25</code> · <strong>test_profile_update_ico_and_phone</strong></li><li><code>tests/test_resend_verification.py:L13</code> · <strong>test_unverified_user_can_request_resend_verification_in_ui</strong></li><li><code>tests/test_reset_password.py:L93</code> · <strong>test_reset_password_invalid_token_shows_error_in_ui</strong></li></ul></details>
         </div>
         <div class="q-box">
           <div class="q-title">🐛 Chyby (DÚ 6 &amp; Produkce)</div>
           <div class="q-val err">13 vad · 0 prod</div>
           <div class="q-sub">Critical: <strong>2</strong> · Major: <strong>11</strong> · Minor: <strong>0</strong> · uniklé aktualizovány: <strong>08.12.2026</strong></div>
+          <details class="metric-details" open><summary>Nalezené vady (soubor + test) (13)</summary><ul class="metric-list"><li><a href="./bug_report.html#BUG-01" style="color:var(--accent);font-weight:700;">BUG-01</a> [Critical] · <code>tests/test_course_enrollment.py:L137</code> · <strong>test_enrollment_full_capacity_disabled</strong></li><li><a href="./bug_report.html#BUG-02" style="color:var(--accent);font-weight:700;">BUG-02</a> [Major] · <code>tests/test_course_filter.py:L12</code> · <strong>test_courses_search_by_keyword</strong></li><li><a href="./bug_report.html#BUG-03" style="color:var(--accent);font-weight:700;">BUG-03</a> [Major] · <code>tests/test_course_filter.py:L35</code> · <strong>test_courses_filter_by_minimum_capacity</strong></li><li><a href="./bug_report.html#BUG-04" style="color:var(--accent);font-weight:700;">BUG-04</a> [Major] · <code>tests/test_course_filter.py:L54</code> · <strong>test_courses_search_nonexistent_keyword</strong></li><li><a href="./bug_report.html#BUG-05" style="color:var(--accent);font-weight:700;">BUG-05</a> [Major] · <code>tests/test_course_iteration.py:L12</code> · <strong>test_lector_can_create_new_course_iteration</strong></li><li><a href="./bug_report.html#BUG-06" style="color:var(--accent);font-weight:700;">BUG-06</a> [Major] · <code>tests/test_course_iteration.py:L74</code> · <strong>test_regular_student_cannot_create_iteration</strong></li><li><a href="./bug_report.html#BUG-07" style="color:var(--accent);font-weight:700;">BUG-07</a> [Major] · <code>tests/test_courses.py:L179</code> · <strong>test_courses_search_by_keyword</strong></li><li><a href="./bug_report.html#BUG-08" style="color:var(--accent);font-weight:700;">BUG-08</a> [Major] · <code>tests/test_courses.py:L193</code> · <strong>test_courses_search_nonexistent_keyword</strong></li><li><a href="./bug_report.html#BUG-09" style="color:var(--accent);font-weight:700;">BUG-09</a> [Major] · <code>tests/test_courses.py:L204</code> · <strong>test_courses_filter_by_minimum_capacity</strong></li><li><a href="./bug_report.html#BUG-10" style="color:var(--accent);font-weight:700;">BUG-10</a> [Critical] · <code>tests/test_forgot_password.py:L62</code> · <strong>test_forgot_password_registered_user_submission</strong></li><li><a href="./bug_report.html#BUG-11" style="color:var(--accent);font-weight:700;">BUG-11</a> [Major] · <code>tests/test_profile.py:L25</code> · <strong>test_profile_update_ico_and_phone</strong></li><li><a href="./bug_report.html#BUG-12" style="color:var(--accent);font-weight:700;">BUG-12</a> [Major] · <code>tests/test_resend_verification.py:L13</code> · <strong>test_unverified_user_can_request_resend_verification_in_ui</strong></li><li><a href="./bug_report.html#BUG-13" style="color:var(--accent);font-weight:700;">BUG-13</a> [Major] · <code>tests/test_reset_password.py:L93</code> · <strong>test_reset_password_invalid_token_shows_error_in_ui</strong></li></ul></details>
         </div>
         <div class="q-box">
           <div class="q-title">🗂️ Projekt &amp; Git stav</div>
-          <div class="q-val">8d99006</div>
+          <div class="q-val">831faf4</div>
           <div class="q-sub">větev <code>main</code> · dokumentů: <strong>21</strong> · necommitnutých změn: <strong>2</strong></div>
+          <details class="metric-details" open><summary>Necommitnuté soubory (2)</summary><ul class="metric-list"><li><span class="pill pill-warn">M</span> <code>docs/tests_asserts_overview.html</code></li><li><span class="pill pill-warn">M</span> <code>utils/generate_tests_asserts_report.py</code></li></ul></details>
         </div>
         <div class="q-box">
           <div class="q-title">🤖 Agentická vrstva (Lekce 9)</div>
           <div class="q-val ok">3H · 5S · 1A</div>
           <div class="q-sub">hooků: <strong>3</strong> (3 zap.) · skillů: <strong>5</strong> · subagentů: <strong>1</strong></div>
+          <div class="metric-ok">✅ Všechny ochranné hooky zapnuty</div>
         </div>
       </div>
     </section>
@@ -845,8 +892,8 @@
       </table>
 
       <h3 style="margin-top:24px;">2. Git stav (poslední commit a necommitnuté změny)</h3>
-      <p class="muted">Větev: <code>main</code> · Poslední commit: <code>8d99006</code> (2026-12-08 11:00:46) — <strong>test: Zpřísnění testu profilu (US-18), web-first čekání CRS-03, OOM ochrana screenshotu a nový report vad</strong></p>
-      <table><thead><tr><th>Stav</th><th>Necommitnutý soubor</th></tr></thead><tbody><tr><td><span class="pill pill-warn">M</span></td><td><code>utils/generate_tests_asserts_report.py</code></td></tr><tr><td><span class="pill pill-warn">??</span></td><td><code>docs/escaped_bugs.json</code></td></tr></tbody></table>
+      <p class="muted">Větev: <code>main</code> · Poslední commit: <code>831faf4</code> (2026-12-08 11:20:50) — <strong>feat: Doplnění rozšiřujících sekcí přehledu (Běh, Chyby, Projekt, Agentická vrstva) a přegenerování dashboardu</strong></p>
+      <table><thead><tr><th>Stav</th><th>Necommitnutý soubor</th></tr></thead><tbody><tr><td><span class="pill pill-warn">M</span></td><td><code>docs/tests_asserts_overview.html</code></td></tr><tr><td><span class="pill pill-warn">M</span></td><td><code>utils/generate_tests_asserts_report.py</code></td></tr></tbody></table>
 
       <h3 style="margin-top:24px;">3. Testovací soubory (16)</h3>
       <table>
@@ -857,7 +904,7 @@
       <h3 style="margin-top:24px;">4. Dokumentace v repozitáři (21)</h3>
       <table>
         <thead><tr><th>Soubor</th><th>Kategorie</th><th>Poslední úprava</th><th class="num">Velikost</th></tr></thead>
-        <tbody><tr><td><code>README.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>17.11.2026 23:57</td><td class="num">4.9 KB</td></tr><tr><td><code>AGENTS.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>24.11.2026 23:29</td><td class="num">4.1 KB</td></tr><tr><td><code>lokatory.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>18.11.2026 00:06</td><td class="num">10.5 KB</td></tr><tr><td><code>kontroly_asserty.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>18.11.2026 00:07</td><td class="num">17.1 KB</td></tr><tr><td><code>docs/bug_report.html</code></td><td><span class="pill pill-neutral">HTML report</span></td><td>08.12.2026 10:54</td><td class="num">3103.5 KB</td></tr><tr><td><code>docs/coverage_report.html</code></td><td><span class="pill pill-neutral">HTML report</span></td><td>05.12.2026 16:54</td><td class="num">26.1 KB</td></tr><tr><td><code>docs/escaped_bugs.json</code></td><td><span class="pill pill-neutral">Data (JSON)</span></td><td>08.12.2026 11:03</td><td class="num">0.3 KB</td></tr><tr><td><code>docs/pokryti-pozadavku copy test.md</code></td><td><span class="pill pill-neutral">Markdown dokument</span></td><td>05.12.2026 17:02</td><td class="num">4.8 KB</td></tr><tr><td><code>docs/pokryti-pozadavku.md</code></td><td><span class="pill pill-neutral">Markdown dokument</span></td><td>05.12.2026 16:55</td><td class="num">4.8 KB</td></tr><tr><td><code>docs/pokryti-testy.md</code></td><td><span class="pill pill-neutral">Markdown dokument</span></td><td>05.12.2026 18:25</td><td class="num">32.1 KB</td></tr><tr><td><code>docs/tests_asserts_overview.html</code></td><td><span class="pill pill-neutral">HTML report</span></td><td>05.12.2026 16:54</td><td class="num">560.7 KB</td></tr><tr><td><code>docs/testcases/TC_US01_registrace.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">4.1 KB</td></tr><tr><td><code>docs/testcases/TC_US02_prihlaseni_odhlaseni.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">3.2 KB</td></tr><tr><td><code>docs/testcases/TC_US03_filtrovani_kurzu.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">2.9 KB</td></tr><tr><td><code>docs/testcases/TC_US04_zapis_na_kurz.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>24.11.2026 23:52</td><td class="num">4.6 KB</td></tr><tr><td><code>docs/testcases/TC_US05_tvorba_terminu.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">2.7 KB</td></tr><tr><td><code>docs/testcases/TC_US06_reset_hesla.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">4.3 KB</td></tr><tr><td><code>docs/testcases/TC_US07_overeni_emailu.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">2.5 KB</td></tr><tr><td><code>docs/testcases/TC_US08_znovuzaslani_verifikace.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">2.8 KB</td></tr><tr><td><code>docs/testcases/TC_US13_moje_kurzy.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">3.3 KB</td></tr><tr><td><code>docs/testcases/TC_US17_uvitani_uzivatele.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">3.3 KB</td></tr></tbody>
+        <tbody><tr><td><code>README.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>17.11.2026 23:57</td><td class="num">4.9 KB</td></tr><tr><td><code>AGENTS.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>24.11.2026 23:29</td><td class="num">4.1 KB</td></tr><tr><td><code>lokatory.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>18.11.2026 00:06</td><td class="num">10.5 KB</td></tr><tr><td><code>kontroly_asserty.md</code></td><td><span class="pill pill-neutral">Kořenová dokumentace</span></td><td>18.11.2026 00:07</td><td class="num">17.1 KB</td></tr><tr><td><code>docs/bug_report.html</code></td><td><span class="pill pill-neutral">HTML report</span></td><td>08.12.2026 10:54</td><td class="num">3103.5 KB</td></tr><tr><td><code>docs/coverage_report.html</code></td><td><span class="pill pill-neutral">HTML report</span></td><td>05.12.2026 16:54</td><td class="num">26.1 KB</td></tr><tr><td><code>docs/escaped_bugs.json</code></td><td><span class="pill pill-neutral">Data (JSON)</span></td><td>08.12.2026 11:03</td><td class="num">0.3 KB</td></tr><tr><td><code>docs/pokryti-pozadavku copy test.md</code></td><td><span class="pill pill-neutral">Markdown dokument</span></td><td>05.12.2026 17:02</td><td class="num">4.8 KB</td></tr><tr><td><code>docs/pokryti-pozadavku.md</code></td><td><span class="pill pill-neutral">Markdown dokument</span></td><td>05.12.2026 16:55</td><td class="num">4.8 KB</td></tr><tr><td><code>docs/pokryti-testy.md</code></td><td><span class="pill pill-neutral">Markdown dokument</span></td><td>05.12.2026 18:25</td><td class="num">32.1 KB</td></tr><tr><td><code>docs/tests_asserts_overview.html</code></td><td><span class="pill pill-neutral">HTML report</span></td><td>08.12.2026 11:31</td><td class="num">786.2 KB</td></tr><tr><td><code>docs/testcases/TC_US01_registrace.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">4.1 KB</td></tr><tr><td><code>docs/testcases/TC_US02_prihlaseni_odhlaseni.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">3.2 KB</td></tr><tr><td><code>docs/testcases/TC_US03_filtrovani_kurzu.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">2.9 KB</td></tr><tr><td><code>docs/testcases/TC_US04_zapis_na_kurz.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>24.11.2026 23:52</td><td class="num">4.6 KB</td></tr><tr><td><code>docs/testcases/TC_US05_tvorba_terminu.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">2.7 KB</td></tr><tr><td><code>docs/testcases/TC_US06_reset_hesla.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">4.3 KB</td></tr><tr><td><code>docs/testcases/TC_US07_overeni_emailu.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">2.5 KB</td></tr><tr><td><code>docs/testcases/TC_US08_znovuzaslani_verifikace.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">2.8 KB</td></tr><tr><td><code>docs/testcases/TC_US13_moje_kurzy.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>26.11.2026 23:42</td><td class="num">3.3 KB</td></tr><tr><td><code>docs/testcases/TC_US17_uvitani_uzivatele.md</code></td><td><span class="pill pill-neutral">Manuální Test Casy</span></td><td>02.12.2026 00:24</td><td class="num">3.3 KB</td></tr></tbody>
       </table>
     </div>
 
