@@ -1,0 +1,6 @@
+{
+  "last_updated": "08.12.2026",
+  "owner": "QA tým (ruční vstup)",
+  "note": "Ručně udržovaná evidence chyb uniklých do produkce. Při každé revizi aktualizujte pole last_updated a doplňte případné produkční incidenty do seznamu bugs.",
+  "bugs": []
+}

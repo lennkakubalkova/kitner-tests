@@ -26,12 +26,15 @@ Použití:
 import argparse
 import ast
 import html
+import importlib.metadata
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime
 
 
@@ -232,8 +235,15 @@ def read_last_run_log_entry(project_root: str, explicit_path: str | None = None)
 
 
 def get_git_info(project_root: str) -> dict:
-    """Načte aktuální Git větev a krátký commit hash pro metadata přehledu."""
-    info = {"branch": "unknown", "commit": "unknown", "dirty": False}
+    """Načte aktuální Git větev, poslední commit (hash, datum, zpráva) a necommitnuté změny."""
+    info: dict = {
+        "branch": "unknown",
+        "commit": "unknown",
+        "commit_date": "",
+        "commit_msg": "",
+        "dirty": False,
+        "uncommitted_files": [],
+    }
     try:
         branch = subprocess.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
@@ -246,24 +256,37 @@ def get_git_info(project_root: str) -> dict:
             info["branch"] = branch.stdout.strip()
 
         commit = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
+            ["git", "log", "-1", "--format=%h|%ci|%s"],
             cwd=project_root,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
         )
-        if commit.returncode == 0:
-            info["commit"] = commit.stdout.strip()
+        if commit.returncode == 0 and "|" in commit.stdout:
+            parts = commit.stdout.strip().split("|", 2)
+            info["commit"] = parts[0]
+            info["commit_date"] = parts[1][:19]
+            info["commit_msg"] = parts[2] if len(parts) > 2 else ""
 
         status = subprocess.run(
             ["git", "status", "--porcelain"],
             cwd=project_root,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
         )
         if status.returncode == 0 and status.stdout.strip():
             info["dirty"] = True
+            for raw_ln in status.stdout.splitlines():
+                if not raw_ln.strip():
+                    continue
+                code = raw_ln[:2].strip() or "??"
+                path = raw_ln[3:].strip().strip('"')
+                info["uncommitted_files"].append({"status": code, "path": path})
     except Exception:
         pass
     return info
@@ -1041,6 +1064,500 @@ def extract_page_object_calls(func_node: ast.AST, po_method_map: dict[str, list[
     return indirect_assertions
 
 
+def _build_test_location_index(all_tests: list[dict]) -> dict[str, dict]:
+    """Vytvoří index názvu testu -> metadata souboru a řádku pro přesné dohledání soubor:řádek."""
+    by_name: dict[str, dict] = {}
+    for t in all_tests:
+        fname = os.path.basename(t["rel_path"])
+        by_name[t["name"]] = t
+        by_name[f"{fname}::{t['name']}"] = t
+    return by_name
+
+
+def collect_last_run_and_flaky(project_root: str, all_tests: list[dict]) -> dict:
+    """
+    Sekce Běh (rozšíření):
+    - Načte výsledek posledního běhu testů z JUnit XML (`reports/junit_temp_report.xml` nebo `reports/junit_report.xml`).
+    - Zaznamená běh do rolling historie (`reports/run_history.json`) a detekuje náhodně padající (flaky) testy
+      (testy, které napříč posledními běhy střídavě prošly i selhaly).
+    """
+    candidates = [
+        os.path.join(project_root, "reports", "junit_temp_report.xml"),
+        os.path.join(project_root, "reports", "junit_report.xml"),
+    ]
+    existing = [p for p in candidates if os.path.exists(p)]
+    if existing:
+        existing.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+        junit_path = existing[0]
+    else:
+        junit_path = candidates[0]
+
+    rel_junit = os.path.relpath(junit_path, project_root).replace("\\", "/")
+    loc_index = _build_test_location_index(all_tests)
+
+    result: dict = {
+        "available": False,
+        "source": rel_junit,
+        "timestamp": "",
+        "duration_sec": 0.0,
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "pass_rate_pct": 0.0,
+        "failed_tests": [],
+        "history_runs_count": 0,
+        "flaky_tests": [],
+    }
+
+    if not os.path.exists(junit_path):
+        return result
+
+    try:
+        tree = ET.parse(junit_path)
+        root = tree.getroot()
+    except Exception:
+        return result
+
+    suites = [root] if root.tag == "testsuite" else list(root.findall("testsuite"))
+    if not suites:
+        return result
+
+    run_mtime = int(os.path.getmtime(junit_path))
+    run_ts = datetime.fromtimestamp(run_mtime).strftime("%d.%m.%Y %H:%M:%S")
+    total_time = 0.0
+    outcomes_by_key: dict[str, str] = {}
+    failed_list: list[dict] = []
+
+    total = failed = errors = skipped = 0
+    for suite in suites:
+        try:
+            total_time += float(suite.get("time") or 0.0)
+        except ValueError:
+            pass
+        for tc in suite.findall("testcase"):
+            total += 1
+            raw_name = tc.get("name") or ""
+            clean_name = raw_name.split("[")[0]
+            classname = tc.get("classname") or ""
+            # Odvození názvu souboru z classname (např. tests.test_profile.TestProfile)
+            fname_guess = ""
+            for part in classname.split("."):
+                if part.startswith("test_"):
+                    fname_guess = f"{part}.py"
+                    break
+
+            matched = loc_index.get(f"{fname_guess}::{clean_name}") or loc_index.get(clean_name)
+            rel_file = matched["rel_path"] if matched else (f"tests/{fname_guess}" if fname_guess else "tests/")
+            line_no = matched["line"] if matched else 1
+            key = f"{rel_file}::{clean_name}"
+
+            fail_el = tc.find("failure")
+            err_el = tc.find("error")
+            skip_el = tc.find("skipped")
+            if fail_el is not None:
+                failed += 1
+                outcomes_by_key[key] = "failed"
+                msg = (fail_el.get("message") or fail_el.text or "").strip().splitlines()[0][:220]
+                failed_list.append({
+                    "file": rel_file,
+                    "line": line_no,
+                    "name": raw_name,
+                    "clean_name": clean_name,
+                    "kind": "failure",
+                    "message": msg,
+                    "duration": float(tc.get("time") or 0.0),
+                })
+            elif err_el is not None:
+                errors += 1
+                outcomes_by_key[key] = "error"
+                msg = (err_el.get("message") or err_el.text or "").strip().splitlines()[0][:220]
+                failed_list.append({
+                    "file": rel_file,
+                    "line": line_no,
+                    "name": raw_name,
+                    "clean_name": clean_name,
+                    "kind": "error",
+                    "message": msg,
+                    "duration": float(tc.get("time") or 0.0),
+                })
+            elif skip_el is not None:
+                skipped += 1
+                outcomes_by_key[key] = "skipped"
+            else:
+                outcomes_by_key[key] = "passed"
+
+    passed = max(0, total - failed - errors - skipped)
+    pass_rate = round((passed / total) * 100, 1) if total else 0.0
+
+    # Aktualizace rolling historie běhů pro detekci flaky testů
+    history_path = os.path.join(project_root, "reports", "run_history.json")
+    history: list[dict] = []
+    if os.path.exists(history_path):
+        try:
+            with open(history_path, "r", encoding="utf-8") as hf:
+                loaded = json.load(hf)
+                if isinstance(loaded, list):
+                    history = loaded
+        except Exception:
+            history = []
+
+    run_id = f"{run_mtime}:{total}:{passed}:{failed + errors}"
+    if not any(h.get("run_id") == run_id for h in history):
+        history.append({
+            "run_id": run_id,
+            "timestamp": run_ts,
+            "total": total,
+            "passed": passed,
+            "failed": failed + errors,
+            "outcomes": outcomes_by_key,
+        })
+        history = history[-20:]
+        try:
+            os.makedirs(os.path.dirname(history_path), exist_ok=True)
+            with open(history_path, "w", encoding="utf-8") as hf:
+                json.dump(history, hf, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
+
+    # Detekce náhodně padajících (flaky) testů napříč historií běhů
+    flaky_tests: list[dict] = []
+    if len(history) >= 2:
+        per_test_hist: dict[str, list[str]] = {}
+        for h in history:
+            for k, st in (h.get("outcomes") or {}).items():
+                per_test_hist.setdefault(k, []).append(st)
+        for k, states in sorted(per_test_hist.items()):
+            has_pass = "passed" in states
+            has_fail = any(st in ("failed", "error") for st in states)
+            if has_pass and has_fail:
+                rel_f, _, cname = k.partition("::")
+                m = loc_index.get(f"{os.path.basename(rel_f)}::{cname}") or loc_index.get(cname)
+                flaky_tests.append({
+                    "file": m["rel_path"] if m else rel_f,
+                    "line": m["line"] if m else 1,
+                    "name": cname,
+                    "passes": sum(1 for st in states if st == "passed"),
+                    "fails": sum(1 for st in states if st in ("failed", "error")),
+                    "runs": len(states),
+                })
+
+    result.update({
+        "available": True,
+        "timestamp": run_ts,
+        "duration_sec": round(total_time, 1),
+        "total": total,
+        "passed": passed,
+        "failed": failed,
+        "errors": errors,
+        "skipped": skipped,
+        "pass_rate_pct": pass_rate,
+        "failed_tests": failed_list,
+        "history_runs_count": len(history),
+        "flaky_tests": flaky_tests,
+    })
+    return result
+
+
+def collect_defects_and_escaped(project_root: str, all_tests: list[dict]) -> dict:
+    """
+    Sekce Chyby (rozšíření):
+    - Načte chyby z reportu z DÚ 6 (`docs/bug_report.html`) a jejich závažnost + soubor:řádek.
+    - Načte ručně udržovanou evidenci chyb uniklých do produkce (`docs/escaped_bugs.json`) s datem aktualizace.
+    """
+    bug_report_path = os.path.join(project_root, "docs", "bug_report.html")
+    escaped_path = os.path.join(project_root, "docs", "escaped_bugs.json")
+    loc_index = _build_test_location_index(all_tests)
+
+    defects: list[dict] = []
+    severity_counts = {"Blocker": 0, "Critical": 0, "Major": 0, "Minor": 0}
+    report_mtime = ""
+
+    if os.path.exists(bug_report_path):
+        report_mtime = datetime.fromtimestamp(os.path.getmtime(bug_report_path)).strftime("%d.%m.%Y %H:%M:%S")
+        raw_html = read_file_safe(bug_report_path)
+        card_pattern = re.compile(
+            r'<div class="defect-card[^"]*" id="(BUG-\d+)">(.*?)(?=<div class="defect-card|<footer|\Z)',
+            re.DOTALL,
+        )
+        for m in card_pattern.finditer(raw_html):
+            bug_id = m.group(1)
+            block = m.group(2)
+            sev_m = re.search(r'<span class="badge badge-[^"]+">\s*([^<]+?)\s*</span>', block)
+            severity = html.unescape(sev_m.group(1).strip()) if sev_m else "Minor"
+            us_m = re.search(r'<span class="badge badge-us">\s*([^<]+?)\s*</span>', block)
+            us_id = html.unescape(us_m.group(1).strip()) if us_m else "Neznámá US"
+            file_m = re.search(r'<span class="defect-file"><code>([^<]+)</code>\s*::\s*<strong>([^<]+)</strong></span>', block)
+            raw_file = html.unescape(file_m.group(1).strip()).replace("\\", "/") if file_m else "tests/"
+            raw_test = html.unescape(file_m.group(2).strip()) if file_m else ""
+            clean_test = raw_test.split("[")[0]
+            title_m = re.search(r'<h3 class="defect-title">\s*([^<]+?)\s*</h3>', block)
+            title = html.unescape(title_m.group(1).strip()) if title_m else ""
+
+            matched = loc_index.get(f"{os.path.basename(raw_file)}::{clean_test}") or loc_index.get(clean_test)
+            rel_file = matched["rel_path"] if matched else raw_file
+            line_no = matched["line"] if matched else 1
+
+            if severity in severity_counts:
+                severity_counts[severity] += 1
+            else:
+                severity_counts[severity] = 1
+
+            defects.append({
+                "id": bug_id,
+                "severity": severity,
+                "us_id": us_id,
+                "file": rel_file,
+                "line": line_no,
+                "test_name": raw_test,
+                "title": title,
+            })
+
+    escaped_data: dict = {
+        "source": "docs/escaped_bugs.json",
+        "exists": os.path.exists(escaped_path),
+        "last_updated": "Nezadáno",
+        "owner": "QA tým",
+        "note": "Soubor docs/escaped_bugs.json zatím neexistuje.",
+        "bugs": [],
+    }
+    if os.path.exists(escaped_path):
+        try:
+            with open(escaped_path, "r", encoding="utf-8") as ef:
+                parsed = json.load(ef)
+            escaped_data.update({
+                "last_updated": parsed.get("last_updated") or "Nezadáno",
+                "owner": parsed.get("owner") or "QA tým",
+                "note": parsed.get("note") or "",
+                "bugs": parsed.get("bugs") if isinstance(parsed.get("bugs"), list) else [],
+            })
+        except Exception as exc:
+            escaped_data["note"] = f"Chyba při čtení docs/escaped_bugs.json: {exc}"
+
+    return {
+        "report_exists": os.path.exists(bug_report_path),
+        "report_path": "docs/bug_report.html",
+        "report_updated_at": report_mtime,
+        "count": len(defects),
+        "severity_counts": severity_counts,
+        "items": defects,
+        "escaped": escaped_data,
+    }
+
+
+def _pkg_version(pkg_name: str) -> str:
+    try:
+        return importlib.metadata.version(pkg_name)
+    except Exception:
+        return "nainstalováno"
+
+
+def collect_project_overview(project_root: str, files_inventory: list[dict], git_info: dict) -> dict:
+    """
+    Sekce Projekt (rozšíření):
+    - Tech stack (Python, pytest, playwright, pytest-html, cílové prostředí).
+    - Testovací soubory, poslední commit, necommitnuté změny, dokumentace v repozitáři.
+    """
+    base_url = "http://testovani.kitner.cz"
+    cfg_path = os.path.join(project_root, "config", "config.py")
+    if os.path.exists(cfg_path):
+        cfg_txt = read_file_safe(cfg_path)
+        m = re.search(r'BASE_URL[^=]*=.*?(https?://[^"\']+)', cfg_txt)
+        if m:
+            base_url = m.group(1)
+
+    tech_stack = [
+        {"name": "Python", "version": platform.python_version(), "role": "Běhové prostředí testů a analyzátorů"},
+        {"name": "Playwright (Python)", "version": _pkg_version("playwright"), "role": "E2E automatizace prohlížeče Chromium + web-first aserce"},
+        {"name": "pytest", "version": _pkg_version("pytest"), "role": "Test runner, fixtures a JUnit XML export"},
+        {"name": "pytest-html", "version": _pkg_version("pytest-html"), "role": "Generování HTML reportů z běhu pytestu"},
+        {"name": "Architektura", "version": "5 vrstev (POM)", "role": "config/ · data/ · pages/ · tests/ · utils/"},
+        {"name": "Testovaná aplikace", "version": base_url, "role": "Demo login / Kurzy (reálné prostředí bez mockování)"},
+    ]
+
+    # Sken dokumentace v repozitáři (kořen + docs/ + docs/testcases/)
+    docs_list: list[dict] = []
+    root_docs = ("README.md", "AGENTS.md", "lokatory.md", "kontroly_asserty.md")
+    for fn in root_docs:
+        p = os.path.join(project_root, fn)
+        if os.path.exists(p):
+            st = os.stat(p)
+            docs_list.append({
+                "path": fn,
+                "category": "Kořenová dokumentace",
+                "updated": datetime.fromtimestamp(st.st_mtime).strftime("%d.%m.%Y %H:%M"),
+                "size_kb": round(st.st_size / 1024, 1),
+            })
+
+    docs_dir = os.path.join(project_root, "docs")
+    if os.path.exists(docs_dir):
+        for fn in sorted(os.listdir(docs_dir)):
+            p = os.path.join(docs_dir, fn)
+            if os.path.isfile(p) and (fn.endswith(".md") or fn.endswith(".html") or fn.endswith(".json")):
+                st = os.stat(p)
+                cat = "HTML report" if fn.endswith(".html") else ("Data (JSON)" if fn.endswith(".json") else "Markdown dokument")
+                docs_list.append({
+                    "path": f"docs/{fn}",
+                    "category": cat,
+                    "updated": datetime.fromtimestamp(st.st_mtime).strftime("%d.%m.%Y %H:%M"),
+                    "size_kb": round(st.st_size / 1024, 1),
+                })
+
+        tc_dir = os.path.join(docs_dir, "testcases")
+        if os.path.exists(tc_dir):
+            for fn in sorted(os.listdir(tc_dir)):
+                p = os.path.join(tc_dir, fn)
+                if os.path.isfile(p) and fn.endswith(".md"):
+                    st = os.stat(p)
+                    docs_list.append({
+                        "path": f"docs/testcases/{fn}",
+                        "category": "Manuální Test Casy",
+                        "updated": datetime.fromtimestamp(st.st_mtime).strftime("%d.%m.%Y %H:%M"),
+                        "size_kb": round(st.st_size / 1024, 1),
+                    })
+
+    test_files_summary = [
+        {
+            "path": f["rel_path"],
+            "line_count": len(read_file_safe(os.path.join(project_root, f["rel_path"])).splitlines()),
+            "tests": len(f["tests"]),
+            "asserts": f["direct_assert_count"] + f["po_assert_count"],
+        }
+        for f in files_inventory
+    ]
+
+    return {
+        "tech_stack": tech_stack,
+        "git": git_info,
+        "test_files": test_files_summary,
+        "docs": docs_list,
+    }
+
+
+def _parse_frontmatter(md_text: str) -> dict[str, str]:
+    """Jednoduchý parser YAML frontmatteru (name, description, tools) z SKILL.md / agent .md."""
+    meta: dict[str, str] = {}
+    m = re.match(r"^---\s*\n(.*?)\n---", md_text, re.DOTALL)
+    if not m:
+        return meta
+    for ln in m.group(1).splitlines():
+        if ":" in ln and not ln.startswith(" "):
+            k, _, v = ln.partition(":")
+            meta[k.strip()] = v.strip().strip('"').strip("'")
+    return meta
+
+
+def collect_agentic_layer(project_root: str) -> dict:
+    """
+    Sekce Agentická vrstva (rozšíření – k obhajobě v lekci 9):
+    - Hooky z `.agents/hooks.json` (stav zapnuto/vypnuto, událost, matcher, soubor:řádek, co hlídá).
+    - Skilly z `.agents/skills/*/SKILL.md` (+ jejich pomocné skripty).
+    - Subagenti z `.agents/agents/*.md` (+ povolené nástroje a scope).
+    """
+    known_hook_purposes = {
+        "ochrana-testu": "Blokuje agentovi přímý zápis a úpravy ve složce tests/ (PreToolUse -> deny), chrání integritu testů.",
+        "bug-report-dod": "Hlídá Definici hotovo reportu vad (Stop hook): nepustí agenta skončit bez aktuálního bug_report.html a důkazů pro každou vadu.",
+        "test-assert-overview-sync": "Při úpravách souborů a na konci běhu automaticky přegeneruje přehled docs/tests_asserts_overview.html.",
+    }
+
+    hooks_list: list[dict] = []
+    hooks_path = os.path.join(project_root, ".agents", "hooks.json")
+    if os.path.exists(hooks_path):
+        raw_hooks = read_file_safe(hooks_path)
+        raw_lines = raw_hooks.splitlines()
+        try:
+            hooks_json = json.loads(raw_hooks)
+        except Exception:
+            hooks_json = {}
+
+        for hname, hcfg in hooks_json.items():
+            if not isinstance(hcfg, dict):
+                continue
+            line_no = 1
+            for idx, ln in enumerate(raw_lines, 1):
+                if f'"{hname}"' in ln:
+                    line_no = idx
+                    break
+            enabled = hcfg.get("enabled", True)
+            events: list[str] = []
+            matchers: list[str] = []
+            commands: list[str] = []
+            for ev in ("SessionStart", "PreToolUse", "PostToolUse", "PreInvocation", "PostInvocation", "Stop"):
+                if ev not in hcfg:
+                    continue
+                events.append(ev)
+                entries = hcfg.get(ev) or []
+                for entry in entries:
+                    if isinstance(entry, dict):
+                        if "matcher" in entry and entry["matcher"]:
+                            matchers.append(str(entry["matcher"]))
+                        if "command" in entry:
+                            commands.append(str(entry["command"]))
+                        for sub_h in entry.get("hooks") or []:
+                            if isinstance(sub_h, dict) and "command" in sub_h:
+                                commands.append(str(sub_h["command"]))
+            hooks_list.append({
+                "name": hname,
+                "enabled": bool(enabled),
+                "events": ", ".join(events) or "—",
+                "matcher": ", ".join(dict.fromkeys(matchers)) or "*",
+                "command": commands[0] if commands else "",
+                "file": ".agents/hooks.json",
+                "line": line_no,
+                "purpose": known_hook_purposes.get(hname, "Vlastní lifecycle hook projektu."),
+            })
+
+    # Skilly v .agents/skills/*/SKILL.md
+    skills_list: list[dict] = []
+    skills_dir = os.path.join(project_root, ".agents", "skills")
+    if os.path.exists(skills_dir):
+        for folder in sorted(os.listdir(skills_dir)):
+            skill_md = os.path.join(skills_dir, folder, "SKILL.md")
+            if not os.path.isfile(skill_md):
+                continue
+            txt = read_file_safe(skill_md)
+            fm = _parse_frontmatter(txt)
+            scripts_dir = os.path.join(skills_dir, folder, "scripts")
+            scripts = (
+                sorted(f for f in os.listdir(scripts_dir) if f.endswith(".py"))
+                if os.path.isdir(scripts_dir)
+                else []
+            )
+            skills_list.append({
+                "name": fm.get("name") or folder,
+                "file": f".agents/skills/{folder}/SKILL.md",
+                "line": 1,
+                "description": fm.get("description") or "Specializovaný skill projektu.",
+                "scripts": scripts,
+            })
+
+    # Subagenti v .agents/agents/*.md
+    agents_list: list[dict] = []
+    agents_dir = os.path.join(project_root, ".agents", "agents")
+    if os.path.exists(agents_dir):
+        for fn in sorted(os.listdir(agents_dir)):
+            if not fn.endswith(".md"):
+                continue
+            ap = os.path.join(agents_dir, fn)
+            txt = read_file_safe(ap)
+            fm = _parse_frontmatter(txt)
+            agents_list.append({
+                "name": fm.get("name") or os.path.splitext(fn)[0],
+                "file": f".agents/agents/{fn}",
+                "line": 1,
+                "tools": fm.get("tools") or "read-only",
+                "description": fm.get("description") or "Specializovaný sub-agent projektu.",
+            })
+
+    return {
+        "hooks": hooks_list,
+        "skills": skills_list,
+        "subagents": agents_list,
+        "rules_file": "AGENTS.md",
+    }
+
+
 def collect_project_inventory(project_root: str) -> dict:
     """Naskenuje všechny testovací soubory v `tests/` a Page Objecty v `pages/`."""
     tests_dir = os.path.join(project_root, "tests")
@@ -1352,10 +1869,20 @@ def collect_project_inventory(project_root: str) -> dict:
             "tests": linked_tests,
         })
 
+    git_info = get_git_info(project_root)
+    run_status = collect_last_run_and_flaky(project_root, all_tests)
+    defects_info = collect_defects_and_escaped(project_root, all_tests)
+    project_info = collect_project_overview(project_root, files_inventory, git_info)
+    agentic_layer = collect_agentic_layer(project_root)
+
     return {
         "generated_at": datetime.now().strftime("%d.%m.%Y %H:%M:%S"),
         "generated_iso": datetime.now().isoformat(),
-        "git": get_git_info(project_root),
+        "git": git_info,
+        "run_status": run_status,
+        "defects": defects_info,
+        "project_info": project_info,
+        "agentic_layer": agentic_layer,
         "summary": {
             "files_count": len(files_inventory),
             "tests_count": tests_total,
@@ -1727,6 +2254,105 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
             f"<td>{exprs}</td>"
             f"</tr>"
         )
+
+    # 5. Sekce Běh (rozšíření)
+    run = inventory.get("run_status", {})
+    run_failed_rows = "".join(
+        f"<tr>"
+        f'<td><code>{html.escape(ft["file"])}:L{ft["line"]}</code></td>'
+        f'<td><code>{html.escape(ft["name"])}</code></td>'
+        f'<td><span class="pill pill-err">{html.escape(ft["kind"])}</span></td>'
+        f'<td class="num">{ft["duration"]:.2f} s</td>'
+        f'<td><code>{html.escape(ft["message"])}</code></td>'
+        f"</tr>"
+        for ft in run.get("failed_tests", [])
+    )
+    run_flaky_rows = "".join(
+        f"<tr>"
+        f'<td><code>{html.escape(fl["file"])}:L{fl["line"]}</code></td>'
+        f'<td><code>{html.escape(fl["name"])}</code></td>'
+        f'<td class="num">{fl["passes"]} / {fl["runs"]}</td>'
+        f'<td class="num">{fl["fails"]} / {fl["runs"]}</td>'
+        f"</tr>"
+        for fl in run.get("flaky_tests", [])
+    )
+
+    # 6. Sekce Chyby (rozšíření – DÚ 6 + uniklé do produkce)
+    defects = inventory.get("defects", {})
+    sev_counts = defects.get("severity_counts", {})
+    defect_rows = "".join(
+        f"<tr>"
+        f'<td><a href="./bug_report.html#{html.escape(d["id"])}" style="color:var(--accent);font-weight:700;">{html.escape(d["id"])}</a></td>'
+        f'<td><span class="pill {"pill-err" if d["severity"] in ("Blocker", "Critical") else ("pill-warn" if d["severity"] == "Major" else "pill-neutral")}">{html.escape(d["severity"])}</span></td>'
+        f'<td><span class="pill pill-us">{html.escape(d["us_id"])}</span></td>'
+        f'<td><code>{html.escape(d["file"])}:L{d["line"]}</code></td>'
+        f'<td><code>{html.escape(d["test_name"])}</code></td>'
+        f'<td>{html.escape(d["title"])}</td>'
+        f"</tr>"
+        for d in defects.get("items", [])
+    )
+    escaped = defects.get("escaped", {})
+    escaped_rows = "".join(
+        f"<tr>"
+        f'<td><strong>{html.escape(str(eb.get("id", "PROD")))}</strong></td>'
+        f'<td><span class="pill pill-err">{html.escape(str(eb.get("severity", "Major")))}</span></td>'
+        f'<td>{html.escape(str(eb.get("detected_at", "")))}</td>'
+        f'<td>{html.escape(str(eb.get("title", "")))}</td>'
+        f'<td>{html.escape(str(eb.get("root_cause", "")))}</td>'
+        f'<td><code>{html.escape(str(eb.get("linked_test", "—")))}</code></td>'
+        f"</tr>"
+        for eb in escaped.get("bugs", [])
+    )
+
+    # 7. Sekce Projekt (rozšíření)
+    proj = inventory.get("project_info", {})
+    tech_rows = "".join(
+        f"<tr><td><strong>{html.escape(ts['name'])}</strong></td><td><code>{html.escape(ts['version'])}</code></td><td>{html.escape(ts['role'])}</td></tr>"
+        for ts in proj.get("tech_stack", [])
+    )
+    uncommitted_rows = "".join(
+        f'<tr><td><span class="pill pill-warn">{html.escape(uf["status"])}</span></td><td><code>{html.escape(uf["path"])}</code></td></tr>'
+        for uf in git.get("uncommitted_files", [])
+    )
+    proj_test_file_rows = "".join(
+        f'<tr><td><code>{html.escape(tf["path"])}</code></td><td class="num">{tf["line_count"]}</td><td class="num">{tf["tests"]}</td><td class="num">{tf["asserts"]}</td></tr>'
+        for tf in proj.get("test_files", [])
+    )
+    proj_doc_rows = "".join(
+        f'<tr><td><code>{html.escape(doc["path"])}</code></td><td><span class="pill pill-neutral">{html.escape(doc["category"])}</span></td><td>{html.escape(doc["updated"])}</td><td class="num">{doc["size_kb"]} KB</td></tr>'
+        for doc in proj.get("docs", [])
+    )
+
+    # 8. Sekce Agentická vrstva (rozšíření – k obhajobě v lekci 9)
+    agentic = inventory.get("agentic_layer", {})
+    hook_rows = "".join(
+        f"<tr>"
+        f'<td><strong>{html.escape(hk["name"])}</strong></td>'
+        f'<td><span class="pill {"pill-ok" if hk["enabled"] else "pill-warn"}">{"Zapnuto" if hk["enabled"] else "Vypnuto"}</span></td>'
+        f'<td><code>{html.escape(hk["events"])}</code></td>'
+        f'<td><code>{html.escape(hk["file"])}:L{hk["line"]}</code></td>'
+        f'<td>{html.escape(hk["purpose"])}</td>'
+        f"</tr>"
+        for hk in agentic.get("hooks", [])
+    )
+    skill_rows = "".join(
+        f"<tr>"
+        f'<td><strong>{html.escape(sk["name"])}</strong></td>'
+        f'<td><code>{html.escape(sk["file"])}:L{sk["line"]}</code></td>'
+        f'<td>{", ".join(f"<code>{html.escape(sc)}</code>" for sc in sk["scripts"]) or "<span class=muted>—</span>"}</td>'
+        f'<td>{html.escape(sk["description"])}</td>'
+        f"</tr>"
+        for sk in agentic.get("skills", [])
+    )
+    subagent_rows = "".join(
+        f"<tr>"
+        f'<td><strong>{html.escape(sa["name"])}</strong></td>'
+        f'<td><code>{html.escape(sa["file"])}:L{sa["line"]}</code></td>'
+        f'<td><code>{html.escape(sa["tools"])}</code></td>'
+        f'<td>{html.escape(sa["description"])}</td>'
+        f"</tr>"
+        for sa in agentic.get("subagents", [])
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="cs">
@@ -2400,6 +3026,32 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       </div>
     </section>
 
+    <section class="quality-panel" data-section="extensions-overview">
+      <h2>🧩 Rozšíření přehledu (Běh · Chyby · Projekt · Agentická vrstva)</h2>
+      <div class="quality-grid">
+        <div class="q-box">
+          <div class="q-title">🏃 Poslední běh testů</div>
+          <div class="q-val {"ok" if run.get("failed", 0) + run.get("errors", 0) == 0 else "warn"}">{run.get("passed", 0)} / {run.get("total", 0)}</div>
+          <div class="q-sub">prošlo: <strong>{run.get("passed", 0)}</strong> ({run.get("pass_rate_pct", 0.0)} %) · spadlo: <strong>{run.get("failed", 0) + run.get("errors", 0)}</strong> · flaky: <strong>{len(run.get("flaky_tests", []))}</strong></div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">🐛 Chyby (DÚ 6 &amp; Produkce)</div>
+          <div class="q-val {"ok" if defects.get("count", 0) == 0 else "err"}">{defects.get("count", 0)} vad · {len(escaped.get("bugs", []))} prod</div>
+          <div class="q-sub">Critical: <strong>{sev_counts.get("Critical", 0)}</strong> · Major: <strong>{sev_counts.get("Major", 0)}</strong> · Minor: <strong>{sev_counts.get("Minor", 0)}</strong> · uniklé aktualizovány: <strong>{html.escape(str(escaped.get("last_updated", "—")))}</strong></div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">🗂️ Projekt &amp; Git stav</div>
+          <div class="q-val">{html.escape(git["commit"])}</div>
+          <div class="q-sub">větev <code>{html.escape(git["branch"])}</code> · dokumentů: <strong>{len(proj.get("docs", []))}</strong> · necommitnutých změn: <strong>{len(git.get("uncommitted_files", []))}</strong></div>
+        </div>
+        <div class="q-box">
+          <div class="q-title">🤖 Agentická vrstva (Lekce 9)</div>
+          <div class="q-val ok">{len(agentic.get("hooks", []))}H · {len(agentic.get("skills", []))}S · {len(agentic.get("subagents", []))}A</div>
+          <div class="q-sub">hooků: <strong>{len(agentic.get("hooks", []))}</strong> ({sum(1 for h in agentic.get("hooks", []) if h["enabled"])} zap.) · skillů: <strong>{len(agentic.get("skills", []))}</strong> · subagentů: <strong>{len(agentic.get("subagents", []))}</strong></div>
+        </div>
+      </div>
+    </section>
+
     <div class="toolbar">
       <input id="searchInput" type="search" placeholder="Hledat podle názvu testu, souboru, US/TC nebo výrazu assertu..." />
       <select id="fileFilter">
@@ -2431,6 +3083,10 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       <button type="button" class="tab-btn" data-tab="coverage">🎯 Pokrytí User Stories ({len(cov["stories"])})</button>
       <button type="button" class="tab-btn" data-tab="all-asserts">✅ Katalog všech assertů ({s["total_asserts"]})</button>
       <button type="button" class="tab-btn" data-tab="quality">🛡️ Audit kvality &amp; Lokátory ({s["locators_fragile"]} křehkých)</button>
+      <button type="button" class="tab-btn" data-tab="run">🏃 Běh ({run.get("passed", 0)}/{run.get("total", 0)})</button>
+      <button type="button" class="tab-btn" data-tab="bugs">🐛 Chyby ({defects.get("count", 0)} + {len(escaped.get("bugs", []))} prod)</button>
+      <button type="button" class="tab-btn" data-tab="project">🗂️ Projekt</button>
+      <button type="button" class="tab-btn" data-tab="agentic">🤖 Agentická vrstva</button>
       <button type="button" class="tab-btn" data-tab="stats">📊 Souhrn podle US a Page Objectů</button>
     </div>
 
@@ -2478,6 +3134,63 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
 
       <h3 style="margin-top:24px;">5. Přehled křehkých lokátorů ({s["locators_fragile"]} z {s["locators_total"]})</h3>
       {('<table><thead><tr><th>Soubor : Řádek</th><th>Vrstva</th><th>Metoda / Test</th><th>Typ</th><th>Selektor</th></tr></thead><tbody>' + fragile_loc_rows + '</tbody></table>') if fragile_loc_rows else '<div class="ok-banner">✅ Všechny lokátory v projektu jsou odolné (test-id / role / text).</div>'}
+    </div>
+
+    <div id="tab-run" class="tab-panel" data-section="run-extension">
+      <h3>1. Výsledek posledního běhu testů (zdroj: <code>{html.escape(run.get("source", "reports/junit_temp_report.xml"))}</code>)</h3>
+      <p class="muted">Čas běhu: <strong>{html.escape(run.get("timestamp", "Neznámý"))}</strong> · Délka: <strong>{run.get("duration_sec", 0.0)} s</strong> · Celkem: <strong>{run.get("total", 0)}</strong> · Prošlo: <strong>{run.get("passed", 0)}</strong> ({run.get("pass_rate_pct", 0.0)} %) · Spadlo: <strong>{run.get("failed", 0) + run.get("errors", 0)}</strong> · Přeskočeno: <strong>{run.get("skipped", 0)}</strong></p>
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>Test</th><th>Typ</th><th class="num">Čas</th><th>Příčina selhání</th></tr></thead><tbody>' + run_failed_rows + '</tbody></table>') if run_failed_rows else '<div class="ok-banner">✅ V posledním zaznamenaném běhu nepadl žádný test.</div>'}
+
+      <h3 style="margin-top:24px;">2. Náhodně padající (flaky) testy (historie: {run.get("history_runs_count", 0)} zaznamenaných běhů v <code>reports/run_history.json</code>)</h3>
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>Test</th><th class="num">Prošlo</th><th class="num">Spadlo</th></tr></thead><tbody>' + run_flaky_rows + '</tbody></table>') if run_flaky_rows else '<div class="ok-banner">✅ V zaznamenané historii běhů nebyly zjištěny žádné náhodně padající (flaky) testy.</div>'}
+    </div>
+
+    <div id="tab-bugs" class="tab-panel" data-section="bugs-extension">
+      <h3>1. Chyby z reportu z DÚ 6 (<a href="./bug_report.html" style="color:var(--accent);"><code>{html.escape(defects.get("report_path", "docs/bug_report.html"))}</code></a> · aktualizováno: {html.escape(defects.get("report_updated_at", "—"))})</h3>
+      <p class="muted">Celkem vad: <strong>{defects.get("count", 0)}</strong> · Blocker: <strong>{sev_counts.get("Blocker", 0)}</strong> · Critical: <strong>{sev_counts.get("Critical", 0)}</strong> · Major: <strong>{sev_counts.get("Major", 0)}</strong> · Minor: <strong>{sev_counts.get("Minor", 0)}</strong></p>
+      {('<table><thead><tr><th>ID</th><th>Závažnost</th><th>US</th><th>Soubor : Řádek</th><th>Test</th><th>Popis chyby</th></tr></thead><tbody>' + defect_rows + '</tbody></table>') if defect_rows else '<div class="ok-banner">✅ Report vad neobsahuje žádné otevřené chyby.</div>'}
+
+      <h3 style="margin-top:28px;">2. Chyby uniklé do produkce (ruční vstup: <code>{html.escape(escaped.get("source", "docs/escaped_bugs.json"))}</code>)</h3>
+      <p class="muted">Datum poslední aktualizace: <strong>{html.escape(str(escaped.get("last_updated", "Nezadáno")))}</strong> · Správce: <strong>{html.escape(str(escaped.get("owner", "QA tým")))}</strong> · {html.escape(str(escaped.get("note", "")))}</p>
+      {('<table><thead><tr><th>ID</th><th>Závažnost</th><th>Zjištěno</th><th>Popis incidentu</th><th>Příčina úniku</th><th>Doplněný regresní test</th></tr></thead><tbody>' + escaped_rows + '</tbody></table>') if escaped_rows else '<div class="ok-banner">✅ Žádné chyby uniklé do produkce nebyly nahlášeny (poslední revize: ' + html.escape(str(escaped.get("last_updated", "—"))) + ').</div>'}
+    </div>
+
+    <div id="tab-project" class="tab-panel" data-section="project-extension">
+      <h3>1. Tech stack a architektura projektu</h3>
+      <table>
+        <thead><tr><th>Technologie / Vrstva</th><th>Verze / Cíl</th><th>Účel v projektu</th></tr></thead>
+        <tbody>{tech_rows}</tbody>
+      </table>
+
+      <h3 style="margin-top:24px;">2. Git stav (poslední commit a necommitnuté změny)</h3>
+      <p class="muted">Větev: <code>{html.escape(git["branch"])}</code> · Poslední commit: <code>{html.escape(git["commit"])}</code> ({html.escape(git.get("commit_date", ""))}) — <strong>{html.escape(git.get("commit_msg", ""))}</strong></p>
+      {('<table><thead><tr><th>Stav</th><th>Necommitnutý soubor</th></tr></thead><tbody>' + uncommitted_rows + '</tbody></table>') if uncommitted_rows else '<div class="ok-banner">✅ Pracovní kopie Gitu je čistá (žádné necommitnuté změny).</div>'}
+
+      <h3 style="margin-top:24px;">3. Testovací soubory ({len(proj.get("test_files", []))})</h3>
+      <table>
+        <thead><tr><th>Soubor</th><th class="num">Řádků</th><th class="num">Testů</th><th class="num">Assertů</th></tr></thead>
+        <tbody>{proj_test_file_rows}</tbody>
+      </table>
+
+      <h3 style="margin-top:24px;">4. Dokumentace v repozitáři ({len(proj.get("docs", []))})</h3>
+      <table>
+        <thead><tr><th>Soubor</th><th>Kategorie</th><th>Poslední úprava</th><th class="num">Velikost</th></tr></thead>
+        <tbody>{proj_doc_rows}</tbody>
+      </table>
+    </div>
+
+    <div id="tab-agentic" class="tab-panel" data-section="agentic-extension">
+      <h3>1. Lifecycle Hooky (<code>.agents/hooks.json</code>)</h3>
+      {('<table><thead><tr><th>Název hooku</th><th>Stav</th><th>Událost</th><th>Soubor : Řádek</th><th>Co hlídá</th></tr></thead><tbody>' + hook_rows + '</tbody></table>') if hook_rows else '<div class="muted">Žádné hooky nenalezeny.</div>'}
+
+      <h3 style="margin-top:24px;">2. Projektové Skilly (<code>.agents/skills/</code>)</h3>
+      {('<table><thead><tr><th>Skill</th><th>Soubor : Řádek</th><th>Skripty</th><th>Účel / Kdy se aktivuje</th></tr></thead><tbody>' + skill_rows + '</tbody></table>') if skill_rows else '<div class="muted">Žádné skilly nenalezeny.</div>'}
+
+      <h3 style="margin-top:24px;">3. Subagenti (<code>.agents/agents/</code>)</h3>
+      {('<table><thead><tr><th>Subagent</th><th>Soubor : Řádek</th><th>Povolené nástroje</th><th>Scope a zodpovědnost</th></tr></thead><tbody>' + subagent_rows + '</tbody></table>') if subagent_rows else '<div class="muted">Žádní vlastní subagenti nenalezeni.</div>'}
+
+      <h3 style="margin-top:24px;">4. Závazná pravidla projektu</h3>
+      <p class="muted">Architektura 5 vrstev, zákaz přímých lokátorů v testech, STOP pravidlo pro <code>data-test</code>, zákaz fixních čekání a zákaz mockování jsou trvale vynucovány přes <code>{html.escape(agentic.get("rules_file", "AGENTS.md"))}:L1</code>.</p>
     </div>
 
     <div id="tab-stats" class="tab-panel">
