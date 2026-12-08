@@ -33,6 +33,7 @@ class CourseData:
     SAMPLE_IMAGE_NAME = "qa_course_cover.png"
     SAMPLE_IMAGE_MIME = "image/png"
     PARTICIPANTS_TITLE = "Seznam přihlášených"
+    NONEXISTENT_COURSE_ID = 999999999
 
 
 class ProfileData:

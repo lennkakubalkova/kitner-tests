@@ -121,3 +121,9 @@ class CourseDetailPage(BasePage):
             pass
         return self
 
+    def open_with_response(self):
+        """Navigate directly to course detail and return the HTTP navigation response."""
+        response = self.page.goto(self.URL)
+        self.page.wait_for_load_state("domcontentloaded")
+        return response
+

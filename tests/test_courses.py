@@ -421,3 +421,21 @@ class TestCourses:
         assert detail_page.participant_names.first.inner_text().strip() != "", "Jméno účastníka nesmí být prázdné"
         assert "@" in detail_page.participant_emails.first.inner_text(), "E-mail účastníka musí mít platný formát"
 
+    def test_course_detail_nonexistent_id_returns_404(self, page):
+        """
+        CRS-20 (US-10): Otevření detailu neexistujícího kurzu vrací HTTP 404 a nezobrazí detail ani termíny.
+        Kroky:
+        1. Přejdi přímo na URL detailu kurzu s neexistujícím ID (/courses/999999999).
+        2. Ověř HTTP status odpovědi 404 Not Found.
+        3. Ověř, že není zobrazen název kurzu ani žádné vypsané termíny.
+        Očekávaný výsledek:
+        Aplikace odmítne neexistující detail kurzu stavem 404 a nevykreslí data kurzu ani termíny.
+        """
+        detail_page = CourseDetailPage(page, course_id=CourseData.NONEXISTENT_COURSE_ID)
+        response = detail_page.open_with_response()
+
+        assert response is not None, "Navigace na neexistující detail kurzu musí vrátit HTTP odpověď"
+        assert response.status == 404, f"Očekáván HTTP status 404 Not Found, získáno: {response.status}"
+        expect(detail_page.course_name).not_to_be_visible()
+        expect(detail_page.iterations).to_have_count(0)
+
