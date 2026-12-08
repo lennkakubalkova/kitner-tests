@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "started_at": "08.12.2026 16:26:27",
+  "finished_at": "08.12.2026 16:28:37",
+  "duration_sec": 130.45,
+  "target": "tests/test_profile.py",
+  "k_filter": "",
+  "runs_count": 3,
+  "tests_evaluated": 5,
+  "flaky_count": 0,
+  "stable_passed_count": 4,
+  "stable_failed_count": 1,
+  "flaky_tests": [],
+  "stable_failed_tests": [
+    {
+      "file": "tests/test_profile.py",
+      "line": 25,
+      "name": "test_profile_update_ico_and_phone",
+      "runs": 3,
+      "passes": 0,
+      "fails": 3,
+      "statuses": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "pattern": "F / F / F",
+      "last_error": "AssertionError: Locator expected to be visible"
+    }
+  ],
+  "runs": [
+    {
+      "run": 1,
+      "timestamp": "08.12.2026 16:27:16",
+      "duration_sec": 46.85,
+      "exit_code": 1,
+      "total": 5,
+      "passed": 4,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "run": 2,
+      "timestamp": "08.12.2026 16:27:58",
+      "duration_sec": 40.68,
+      "exit_code": 1,
+      "total": 5,
+      "passed": 4,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "run": 3,
+      "timestamp": "08.12.2026 16:28:37",
+      "duration_sec": 37.66,
+      "exit_code": 1,
+      "total": 5,
+      "passed": 4,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

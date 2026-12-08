@@ -1546,8 +1546,8 @@ def collect_last_run_and_flaky(project_root: str, all_tests: list[dict]) -> dict
         except OSError:
             pass
 
-    # Detekce náhodně padajících (flaky) testů napříč historií běhů
-    flaky_tests: list[dict] = []
+    # Detekce náhodně padajících (flaky) testů napříč historií běhů + načtení dedikovaného 3× běhu (`docs/flaky_report.json`)
+    flaky_by_key: dict[str, dict] = {}
     if len(history) >= 2:
         per_test_hist: dict[str, list[str]] = {}
         for h in history:
@@ -1559,14 +1559,54 @@ def collect_last_run_and_flaky(project_root: str, all_tests: list[dict]) -> dict
             if has_pass and has_fail:
                 rel_f, _, cname = k.partition("::")
                 m = loc_index.get(f"{os.path.basename(rel_f)}::{cname}") or loc_index.get(cname)
-                flaky_tests.append({
+                short_map = {"passed": "P", "failed": "F", "error": "E", "skipped": "S"}
+                pattern = " / ".join(short_map.get(st, "?") for st in states[-5:])
+                flaky_by_key[k] = {
                     "file": m["rel_path"] if m else rel_f,
                     "line": m["line"] if m else 1,
                     "name": cname,
                     "passes": sum(1 for st in states if st == "passed"),
                     "fails": sum(1 for st in states if st in ("failed", "error")),
                     "runs": len(states),
-                })
+                    "pattern": pattern,
+                    "source": "run_history.json",
+                }
+
+    flaky_report_meta: dict = {"exists": False, "source": "docs/flaky_report.json"}
+    flaky_report_path = os.path.join(project_root, "docs", "flaky_report.json")
+    if os.path.exists(flaky_report_path):
+        try:
+            with open(flaky_report_path, "r", encoding="utf-8") as ff:
+                fr = json.load(ff)
+            if isinstance(fr, dict):
+                flaky_report_meta = {
+                    "exists": True,
+                    "source": "docs/flaky_report.json",
+                    "finished_at": fr.get("finished_at", ""),
+                    "target": fr.get("target", "tests"),
+                    "runs_count": fr.get("runs_count", 3),
+                    "tests_evaluated": fr.get("tests_evaluated", 0),
+                    "flaky_count": fr.get("flaky_count", 0),
+                    "stable_passed_count": fr.get("stable_passed_count", 0),
+                    "stable_failed_count": fr.get("stable_failed_count", 0),
+                    "duration_sec": fr.get("duration_sec", 0.0),
+                }
+                for ft in fr.get("flaky_tests") or []:
+                    fk = f"{ft.get('file', '')}::{ft.get('name', '')}"
+                    flaky_by_key[fk] = {
+                        "file": ft.get("file", "tests/"),
+                        "line": ft.get("line", 1),
+                        "name": ft.get("name", ""),
+                        "passes": ft.get("passes", 0),
+                        "fails": ft.get("fails", 0),
+                        "runs": ft.get("runs", fr.get("runs_count", 3)),
+                        "pattern": ft.get("pattern", ""),
+                        "source": f"{fr.get('runs_count', 3)}× běh (flaky-test-detector)",
+                    }
+        except Exception:
+            pass
+
+    flaky_tests = [flaky_by_key[k] for k in sorted(flaky_by_key.keys())]
 
     result.update({
         "available": True,
@@ -1581,6 +1621,7 @@ def collect_last_run_and_flaky(project_root: str, all_tests: list[dict]) -> dict
         "failed_tests": failed_list,
         "history_runs_count": len(history),
         "flaky_tests": flaky_tests,
+        "flaky_check": flaky_report_meta,
     })
     return result
 
@@ -2599,8 +2640,22 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
         f'<td><code>{html.escape(fl["name"])}</code></td>'
         f'<td class="num">{fl["passes"]} / {fl["runs"]}</td>'
         f'<td class="num">{fl["fails"]} / {fl["runs"]}</td>'
+        f'<td><code>{html.escape(fl.get("pattern", "—"))}</code></td>'
+        f'<td class="muted">{html.escape(fl.get("source", "run_history.json"))}</td>'
         f"</tr>"
         for fl in run.get("flaky_tests", [])
+    )
+    fc = run.get("flaky_check") or {}
+    flaky_check_banner = (
+        f'<p class="muted">Poslední opakovaný test stability (<code>docs/flaky_report.json</code>): '
+        f'<strong>{fc.get("runs_count", 3)}× běh</strong> cíle <code>{html.escape(str(fc.get("target", "tests")))}</code> '
+        f'({html.escape(str(fc.get("finished_at", "")))}, {fc.get("duration_sec", 0.0)} s) — '
+        f'vyhodnoceno <strong>{fc.get("tests_evaluated", 0)}</strong> testů: '
+        f'FLAKY <strong>{fc.get("flaky_count", 0)}</strong> · '
+        f'stabilně prošlo <strong>{fc.get("stable_passed_count", 0)}</strong> · '
+        f'stabilně spadlo <strong>{fc.get("stable_failed_count", 0)}</strong>.</p>'
+        if fc.get("exists")
+        else '<p class="muted">Dedikovaný 3× běh stability lze kdykoli spustit přes subagenta <code>flaky-test-detector</code> nebo <code>.venv\\Scripts\\python utils/detect_flaky_tests.py --runs 3</code>.</p>'
     )
 
     # 6. Sekce Chyby (rozšíření – DÚ 6 + uniklé do produkce)
@@ -3748,8 +3803,9 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       <p class="muted">Čas běhu: <strong>{html.escape(run.get("timestamp", "Neznámý"))}</strong> · Délka: <strong>{run.get("duration_sec", 0.0)} s</strong> · Celkem: <strong>{run.get("total", 0)}</strong> · Prošlo: <strong>{run.get("passed", 0)}</strong> ({run.get("pass_rate_pct", 0.0)} %) · Spadlo: <strong>{run.get("failed", 0) + run.get("errors", 0)}</strong> · Přeskočeno: <strong>{run.get("skipped", 0)}</strong></p>
       {('<table><thead><tr><th>Soubor : Řádek</th><th>Test</th><th>Typ</th><th class="num">Čas</th><th>Příčina selhání</th></tr></thead><tbody>' + run_failed_rows + '</tbody></table>') if run_failed_rows else '<div class="ok-banner">✅ V posledním zaznamenaném běhu nepadl žádný test.</div>'}
 
-      <h3 style="margin-top:24px;">2. Náhodně padající (flaky) testy (historie: {run.get("history_runs_count", 0)} zaznamenaných běhů v <code>reports/run_history.json</code>)</h3>
-      {('<table><thead><tr><th>Soubor : Řádek</th><th>Test</th><th class="num">Prošlo</th><th class="num">Spadlo</th></tr></thead><tbody>' + run_flaky_rows + '</tbody></table>') if run_flaky_rows else '<div class="ok-banner">✅ V zaznamenané historii běhů nebyly zjištěny žádné náhodně padající (flaky) testy.</div>'}
+      <h3 style="margin-top:24px;">2. Náhodně padající (flaky) testy (historie: {run.get("history_runs_count", 0)} zaznamenaných běhů v <code>reports/run_history.json</code> + <code>docs/flaky_report.json</code>)</h3>
+      {flaky_check_banner}
+      {('<table><thead><tr><th>Soubor : Řádek</th><th>Test</th><th class="num">Prošlo</th><th class="num">Spadlo</th><th>Vzor běhů</th><th>Zdroj</th></tr></thead><tbody>' + run_flaky_rows + '</tbody></table>') if run_flaky_rows else '<div class="ok-banner">✅ V zaznamenané historii běhů nebyly zjištěny žádné náhodně padající (flaky) testy.</div>'}
     </div>
 
     <div id="tab-bugs" class="tab-panel" data-section="bugs-extension">
