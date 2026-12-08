@@ -234,6 +234,331 @@ def read_last_run_log_entry(project_root: str, explicit_path: str | None = None)
     }
 
 
+def _seed_metrics_history_from_run_log(project_root: str) -> list[dict]:
+    """
+    Pokud ještě neexistuje `docs/metrics_history.json`, vytěží skutečné historické body
+    z dosavadních řádků `Aktualizace přehledu:` v `reports/run.log` (bez duplicitních sousedů).
+    """
+    run_log_path = resolve_run_log_path(project_root)
+    if not os.path.exists(run_log_path):
+        return []
+
+    pattern = re.compile(
+        r"^\[(?P<ts>\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2}:\d{2})\]\s+\[(?P<trigger>[^\]]+)\]\s+"
+        r"Aktualizace přehledu:\s+(?P<files>\d+)\s+souborů\s*\|\s*(?P<tests>\d+)\s+testů\s*\|\s*"
+        r"(?P<asserts>\d+)\s+assertů\s*\((?P<direct>\d+)\s+přímých,\s*(?P<po>\d+)\s+PO\)\s*\|\s*"
+        r"porušení:\s*(?P<flags>\d+)"
+    )
+    seeded: list[dict] = []
+    for raw in read_file_safe(run_log_path).splitlines():
+        m = pattern.match(raw.strip())
+        if not m:
+            continue
+        point = {
+            "timestamp": m.group("ts"),
+            "iso": "",
+            "trigger": m.group("trigger"),
+            "commit": "hist",
+            "files": int(m.group("files")),
+            "tests": int(m.group("tests")),
+            "asserts": int(m.group("asserts")),
+            "direct_asserts": int(m.group("direct")),
+            "po_asserts": int(m.group("po")),
+            "error_flags": int(m.group("flags")),
+            "fragile_locators": None,
+            "resilient_pct": None,
+            "us_full": None,
+            "passed": None,
+            "failed": None,
+            "pass_rate_pct": None,
+            "defects": None,
+        }
+        try:
+            dt = datetime.strptime(point["timestamp"], "%d.%m.%Y %H:%M:%S")
+            point["iso"] = dt.isoformat()
+        except Exception:
+            pass
+
+        # Sloučí identické sousední body ze stejného dne (ponechá všechny reálné změny i přechody dnů)
+        if seeded:
+            prev = seeded[-1]
+            same_day = prev["timestamp"][:10] == point["timestamp"][:10]
+            same_vals = (
+                prev["tests"] == point["tests"]
+                and prev["asserts"] == point["asserts"]
+                and prev["error_flags"] == point["error_flags"]
+            )
+            if same_day and same_vals:
+                continue
+        seeded.append(point)
+    return seeded
+
+
+def update_metrics_history(
+    project_root: str,
+    inventory: dict,
+    trigger: str = "cli",
+    record: bool = True,
+    max_entries: int = 200,
+) -> dict:
+    """
+    Ukládá snímek klíčových metrik při každém běhu do `docs/metrics_history.json`
+    a vrací strukturu historie pro vykreslení trendových grafů v přehledu.
+    """
+    hist_rel = "docs/metrics_history.json"
+    hist_abs = os.path.join(project_root, "docs", "metrics_history.json")
+    entries: list[dict] = []
+
+    if os.path.exists(hist_abs):
+        try:
+            with open(hist_abs, "r", encoding="utf-8") as hf:
+                parsed = json.load(hf)
+            if isinstance(parsed, dict) and isinstance(parsed.get("entries"), list):
+                entries = parsed["entries"]
+            elif isinstance(parsed, list):
+                entries = parsed
+        except Exception:
+            entries = []
+    else:
+        entries = _seed_metrics_history_from_run_log(project_root)
+
+    s = inventory["summary"]
+    run = inventory.get("run_status", {})
+    defects = inventory.get("defects", {})
+    git = inventory.get("git", {})
+
+    current_point = {
+        "timestamp": inventory["generated_at"],
+        "iso": inventory["generated_iso"],
+        "trigger": trigger,
+        "commit": git.get("commit", "unknown"),
+        "files": s["files_count"],
+        "tests": s["tests_count"],
+        "asserts": s["total_asserts"],
+        "direct_asserts": s["direct_asserts"],
+        "po_asserts": s["po_asserts"],
+        "error_flags": s["error_flags"],
+        "fragile_locators": s["locators_fragile"],
+        "resilient_pct": s["locators_resilient_pct"],
+        "us_full": s["us_full"],
+        "passed": run.get("passed", 0),
+        "failed": run.get("failed", 0) + run.get("errors", 0),
+        "pass_rate_pct": run.get("pass_rate_pct", 0.0),
+        "defects": defects.get("count", 0),
+    }
+
+    if record:
+        should_append = True
+        if entries:
+            prev = entries[-1]
+            same_metrics = (
+                prev.get("tests") == current_point["tests"]
+                and prev.get("asserts") == current_point["asserts"]
+                and prev.get("error_flags") == current_point["error_flags"]
+                and prev.get("fragile_locators") == current_point["fragile_locators"]
+                and prev.get("passed") == current_point["passed"]
+                and prev.get("failed") == current_point["failed"]
+                and prev.get("defects") == current_point["defects"]
+            )
+            # Zabraňuje zaplavení identickými snímky během několika sekund při sérii PostToolUse hooků
+            within_30s = False
+            try:
+                dt_prev = datetime.fromisoformat(str(prev.get("iso", "")))
+                dt_curr = datetime.fromisoformat(str(current_point["iso"]))
+                within_30s = abs((dt_curr - dt_prev).total_seconds()) < 30
+            except Exception:
+                within_30s = False
+
+            if same_metrics and within_30s:
+                entries[-1] = current_point
+                should_append = False
+
+        if should_append:
+            entries.append(current_point)
+
+        if len(entries) > max_entries:
+            entries = entries[-max_entries:]
+
+        try:
+            os.makedirs(os.path.dirname(hist_abs), exist_ok=True)
+            payload = {
+                "schema_version": 1,
+                "source": hist_rel,
+                "updated_at": inventory["generated_at"],
+                "entries": entries,
+            }
+            with open(hist_abs, "w", encoding="utf-8") as hf:
+                json.dump(payload, hf, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
+
+    return {
+        "source": hist_rel,
+        "count": len(entries),
+        "entries": entries,
+    }
+
+
+def _render_svg_trend_chart(
+    entries: list[dict],
+    series: list[dict],
+    title: str,
+    subtitle: str,
+    width: int = 620,
+    height: int = 215,
+) -> str:
+    """
+    Vygeneruje samostatný responzivní SVG spojnicový graf (bez externích knihoven, funguje offline).
+    Podporuje více řad, normovanou nebo sdílenou škálu (`dual_axis=True` pro druhou osu Y),
+    mřížku, popisky osy X a interaktivní `<title>` tooltips u každého datového bodu.
+    """
+    if not entries:
+        return (
+            f'<div class="trend-card">'
+            f'<div class="trend-head"><strong>{html.escape(title)}</strong><span class="muted">{html.escape(subtitle)}</span></div>'
+            f'<div class="muted" style="padding:24px 0;">Zatím není zaznamenána žádná historie metrik.</div>'
+            f"</div>"
+        )
+
+    pad_l, pad_r, pad_t, pad_b = 44, 44, 18, 34
+    plot_w = width - pad_l - pad_r
+    plot_h = height - pad_t - pad_b
+    n = len(entries)
+
+    def _x(idx: int) -> float:
+        if n <= 1:
+            return pad_l + plot_w / 2.0
+        return pad_l + (idx / (n - 1)) * plot_w
+
+    # Výpočet rozsahů pro levou (axis=0) a pravou (axis=1) osu Y
+    axis_vals: dict[int, list[float]] = {0: [], 1: []}
+    for sr in series:
+        ax = int(sr.get("axis", 0))
+        key = sr["key"]
+        for e in entries:
+            v = e.get(key)
+            if isinstance(v, (int, float)):
+                axis_vals[ax].append(float(v))
+
+    def _axis_bounds(vals: list[float], force_zero: bool = False) -> tuple[float, float]:
+        if not vals:
+            return 0.0, 10.0
+        lo = 0.0 if force_zero else min(vals)
+        hi = max(vals)
+        if hi == lo:
+            pad = max(1.0, abs(hi) * 0.15)
+            return max(0.0, lo - pad), hi + pad
+        span = hi - lo
+        lo_out = 0.0 if force_zero else max(0.0, lo - span * 0.12)
+        hi_out = hi + span * 0.12
+        return lo_out, hi_out
+
+    left_force_zero = any(sr.get("force_zero") for sr in series if int(sr.get("axis", 0)) == 0)
+    right_force_zero = any(sr.get("force_zero") for sr in series if int(sr.get("axis", 0)) == 1)
+    y0_min, y0_max = _axis_bounds(axis_vals[0], force_zero=left_force_zero)
+    has_right = bool(axis_vals[1])
+    y1_min, y1_max = _axis_bounds(axis_vals[1], force_zero=right_force_zero) if has_right else (0.0, 10.0)
+
+    def _y(val: float, ax: int) -> float:
+        ymin, ymax = (y1_min, y1_max) if (ax == 1 and has_right) else (y0_min, y0_max)
+        if ymax == ymin:
+            return pad_t + plot_h / 2.0
+        ratio = (val - ymin) / (ymax - ymin)
+        return pad_t + plot_h - ratio * plot_h
+
+    grid_svg: list[str] = []
+    steps = 4
+    for i in range(steps + 1):
+        gy = pad_t + (i / steps) * plot_h
+        grid_svg.append(
+            f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{width - pad_r}" y2="{gy:.1f}" '
+            f'stroke="#334155" stroke-dasharray="3 3" stroke-width="1" />'
+        )
+        lv = y0_max - (i / steps) * (y0_max - y0_min)
+        lv_txt = f"{lv:.0f}" if abs(lv) >= 10 or lv == int(lv) else f"{lv:.1f}"
+        grid_svg.append(
+            f'<text x="{pad_l - 6}" y="{gy + 3:.1f}" text-anchor="end" fill="#94a3b8" font-size="10">{lv_txt}</text>'
+        )
+        if has_right:
+            rv = y1_max - (i / steps) * (y1_max - y1_min)
+            rv_txt = f"{rv:.0f}" if abs(rv) >= 10 or rv == int(rv) else f"{rv:.1f}"
+            grid_svg.append(
+                f'<text x="{width - pad_r + 6}" y="{gy + 3:.1f}" text-anchor="start" fill="#94a3b8" font-size="10">{rv_txt}</text>'
+            )
+
+    # Popisky osy X (max ~6 rovnoměrně rozložených)
+    x_labels_svg: list[str] = []
+    if n <= 6:
+        label_idxs = list(range(n))
+    else:
+        label_idxs = sorted({round(i * (n - 1) / 5) for i in range(6)})
+    for idx in label_idxs:
+        ts = str(entries[idx].get("timestamp", ""))
+        # Zkrátí "08.12.2026 15:54:03" -> "08.12 15:54"
+        short_ts = f"{ts[:5]} {ts[11:16]}" if len(ts) >= 16 else ts[:10]
+        x_labels_svg.append(
+            f'<text x="{_x(idx):.1f}" y="{height - 10}" text-anchor="middle" fill="#94a3b8" font-size="9.5">{html.escape(short_ts)}</text>'
+        )
+
+    # Křivky a body
+    paths_svg: list[str] = []
+    legend_items: list[str] = []
+    for sr in series:
+        key = sr["key"]
+        color = sr["color"]
+        label = sr["label"]
+        ax = int(sr.get("axis", 0))
+        unit = sr.get("unit", "")
+        pts: list[tuple[int, float, float, float]] = []
+        for idx, e in enumerate(entries):
+            v = e.get(key)
+            if isinstance(v, (int, float)):
+                pts.append((idx, _x(idx), _y(float(v), ax), float(v)))
+
+        latest_val = pts[-1][3] if pts else None
+        latest_txt = (
+            f"{int(latest_val) if latest_val == int(latest_val) else round(latest_val, 1)}{unit}"
+            if latest_val is not None
+            else "—"
+        )
+        axis_hint = " (pravá osa)" if (ax == 1 and has_right) else ""
+        legend_items.append(
+            f'<span class="cat-chip"><span class="dot" style="background:{color}"></span>'
+            f'{html.escape(label)}{axis_hint}: <strong>{html.escape(latest_txt)}</strong></span>'
+        )
+
+        if len(pts) >= 2:
+            d_path = " ".join(f"{'M' if j == 0 else 'L'} {px:.1f} {py:.1f}" for j, (_, px, py, _) in enumerate(pts))
+            paths_svg.append(
+                f'<path d="{d_path}" fill="none" stroke="{color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />'
+            )
+
+        for idx, px, py, val in pts:
+            ts = str(entries[idx].get("timestamp", ""))
+            trig = str(entries[idx].get("trigger", ""))
+            val_fmt = f"{int(val) if val == int(val) else round(val, 1)}{unit}"
+            tip = f"{label}: {val_fmt} ({ts} · {trig})"
+            paths_svg.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4" fill="{color}" stroke="#0f172a" stroke-width="1.5">'
+                f"<title>{html.escape(tip)}</title></circle>"
+            )
+
+    svg = (
+        f'<svg class="trend-svg" viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(title)}">'
+        f"{''.join(grid_svg)}"
+        f"{''.join(x_labels_svg)}"
+        f"{''.join(paths_svg)}"
+        f"</svg>"
+    )
+    return (
+        f'<div class="trend-card">'
+        f'<div class="trend-head"><strong>{html.escape(title)}</strong><span class="muted">{html.escape(subtitle)}</span></div>'
+        f"{svg}"
+        f'<div class="cat-legend" style="margin-top:8px;">{"".join(legend_items)}</div>'
+        f"</div>"
+    )
+
+
 def get_git_info(project_root: str) -> dict:
     """Načte aktuální Git větev, poslední commit (hash, datum, zpráva) a necommitnuté změny."""
     info: dict = {
@@ -2468,6 +2793,84 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
     git_dirty_inline = _render_metric_findings(git_dirty_entries, "Necommitnuté soubory", "✅ Čistý Git strom")
     agentic_warn_inline = _render_metric_findings(disabled_hook_entries, "Vypnuté hooky", "✅ Všechny ochranné hooky zapnuty")
 
+    # Trend v čase (historie metrik uložená v docs/metrics_history.json)
+    mh = inventory.get("metrics_history", {"source": "docs/metrics_history.json", "count": 0, "entries": []})
+    mh_entries = mh.get("entries", [])
+    trend_scope_svg = _render_svg_trend_chart(
+        mh_entries,
+        series=[
+            {"key": "tests", "label": "Počet testů", "color": "#38bdf8", "axis": 0},
+            {"key": "asserts", "label": "Celkem assertů", "color": "#22c55e", "axis": 1},
+        ],
+        title="Vývoj rozsahu: Testy vs. Asserty",
+        subtitle=f"{len(mh_entries)} snímků · levá osa: testy, pravá osa: asserty",
+    )
+    trend_quality_svg = _render_svg_trend_chart(
+        mh_entries,
+        series=[
+            {"key": "error_flags", "label": "Kvalitativní porušení", "color": "#ef4444", "axis": 0, "force_zero": True},
+            {"key": "fragile_locators", "label": "Křehké lokátory", "color": "#f59e0b", "axis": 0, "force_zero": True},
+            {"key": "defects", "label": "Otevřené vady (DÚ 6)", "color": "#a78bfa", "axis": 0, "force_zero": True},
+            {"key": "pass_rate_pct", "label": "Úspěšnost běhu", "color": "#2dd4bf", "axis": 1, "unit": " %", "force_zero": True},
+        ],
+        title="Vývoj kvality a stability v čase",
+        subtitle="levá osa: porušení / křehké lokátory / vady · pravá osa: % úspěšnosti",
+    )
+
+    def _fmt_delta(curr: int | float | None, first: int | float | None, invert: bool = False) -> str:
+        if curr is None or first is None:
+            return '<span class="delta-flat">—</span>'
+        diff = curr - first
+        if diff == 0:
+            return '<span class="delta-flat">±0</span>'
+        sign = "+" if diff > 0 else ""
+        good = (diff < 0) if invert else (diff > 0)
+        cls = "delta-up" if good else "delta-down"
+        val_txt = f"{sign}{int(diff) if diff == int(diff) else round(diff, 1)}"
+        return f'<span class="{cls}">{val_txt}</span>'
+
+    if mh_entries:
+        first_pt, last_pt = mh_entries[0], mh_entries[-1]
+        first_date = str(first_pt.get("timestamp", ""))[:10]
+        max_flags = max(int(e.get("error_flags") or 0) for e in mh_entries)
+        trend_summary_pills = (
+            f'<span class="cat-chip">Od <strong>{html.escape(first_date)}</strong> do <strong>{html.escape(str(last_pt.get("timestamp", ""))[:16])}</strong> ({len(mh_entries)} snímků)</span>'
+            f'<span class="cat-chip">Testy: <strong>{last_pt.get("tests", 0)}</strong> ({_fmt_delta(last_pt.get("tests"), first_pt.get("tests"))})</span>'
+            f'<span class="cat-chip">Asserty: <strong>{last_pt.get("asserts", 0)}</strong> ({_fmt_delta(last_pt.get("asserts"), first_pt.get("asserts"))})</span>'
+            f'<span class="cat-chip">Porušení: <strong>{last_pt.get("error_flags", 0)}</strong> (max. v historii: {max_flags})</span>'
+        )
+    else:
+        trend_summary_pills = '<span class="muted">Historie zatím neobsahuje žádné snímky.</span>'
+
+    trend_table_rows_list: list[str] = []
+    for idx_rev in range(len(mh_entries) - 1, -1, -1):
+        pt = mh_entries[idx_rev]
+        prev_pt = mh_entries[idx_rev - 1] if idx_rev > 0 else None
+        d_tests = _fmt_delta(pt.get("tests"), prev_pt.get("tests")) if prev_pt else '<span class="delta-flat">start</span>'
+        d_asserts = _fmt_delta(pt.get("asserts"), prev_pt.get("asserts")) if prev_pt else '<span class="delta-flat">start</span>'
+        flags_v = pt.get("error_flags", 0)
+        flags_badge = f'<span class="pill {"pill-ok" if flags_v == 0 else "pill-err"}">{flags_v}</span>'
+        frag_v = pt.get("fragile_locators")
+        frag_txt = str(frag_v) if frag_v is not None else '<span class="muted">—</span>'
+        pr_v = pt.get("pass_rate_pct")
+        pr_txt = f"{pr_v} %" if pr_v is not None else '<span class="muted">—</span>'
+        def_v = pt.get("defects")
+        def_txt = str(def_v) if def_v is not None else '<span class="muted">—</span>'
+        trend_table_rows_list.append(
+            f"<tr>"
+            f'<td><code>{html.escape(str(pt.get("timestamp", "")))}</code></td>'
+            f'<td><span class="pill pill-neutral">{html.escape(str(pt.get("trigger", "")))}</span></td>'
+            f'<td><code>{html.escape(str(pt.get("commit", "—")))}</code></td>'
+            f'<td class="num"><strong>{pt.get("tests", 0)}</strong> ({d_tests})</td>'
+            f'<td class="num"><strong>{pt.get("asserts", 0)}</strong> ({d_asserts})</td>'
+            f'<td class="num">{flags_badge}</td>'
+            f'<td class="num">{frag_txt}</td>'
+            f'<td class="num">{pr_txt}</td>'
+            f'<td class="num">{def_txt}</td>'
+            f"</tr>"
+        )
+    trend_table_rows = "".join(trend_table_rows_list)
+
     return f"""<!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -2901,6 +3304,39 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       font-size: 0.71rem;
       color: var(--accent);
     }}
+    .trend-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }}
+    .trend-card {{
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }}
+    .trend-head {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }}
+    .trend-head .muted {{ font-size: 0.75rem; }}
+    .trend-svg {{
+      width: 100%;
+      height: auto;
+      display: block;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 8px;
+    }}
+    .delta-up {{ color: var(--ok); font-weight: 700; }}
+    .delta-down {{ color: var(--err); font-weight: 700; }}
+    .delta-flat {{ color: var(--muted); }}
 
     .stacked-bar {{
       display: flex;
@@ -3213,6 +3649,15 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       </div>
     </section>
 
+    <section class="quality-panel" data-section="metrics-trend">
+      <h2>📈 Trend v čase (historie metrik · <code>{html.escape(mh.get("source", "docs/metrics_history.json"))}</code>)</h2>
+      <div class="cat-legend">{trend_summary_pills}</div>
+      <div class="trend-grid">
+        {trend_scope_svg}
+        {trend_quality_svg}
+      </div>
+    </section>
+
     <div class="toolbar">
       <input id="searchInput" type="search" placeholder="Hledat podle názvu testu, souboru, US/TC nebo výrazu assertu..." />
       <select id="fileFilter">
@@ -3248,6 +3693,7 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
       <button type="button" class="tab-btn" data-tab="bugs">🐛 Chyby ({defects.get("count", 0)} + {len(escaped.get("bugs", []))} prod)</button>
       <button type="button" class="tab-btn" data-tab="project">🗂️ Projekt</button>
       <button type="button" class="tab-btn" data-tab="agentic">🤖 Agentická vrstva</button>
+      <button type="button" class="tab-btn" data-tab="trend">📈 Trend v čase ({len(mh_entries)})</button>
       <button type="button" class="tab-btn" data-tab="stats">📊 Souhrn podle US a Page Objectů</button>
     </div>
 
@@ -3352,6 +3798,12 @@ def render_html(inventory: dict, refresh_seconds: int = 10) -> str:
 
       <h3 style="margin-top:24px;">4. Závazná pravidla projektu</h3>
       <p class="muted">Architektura 5 vrstev, zákaz přímých lokátorů v testech, STOP pravidlo pro <code>data-test</code>, zákaz fixních čekání a zákaz mockování jsou trvale vynucovány přes <code>{html.escape(agentic.get("rules_file", "AGENTS.md"))}:L1</code>.</p>
+    </div>
+
+    <div id="tab-trend" class="tab-panel" data-section="trend-history-table">
+      <h3>Historie uložených snímků metrik (<code>{html.escape(mh.get("source", "docs/metrics_history.json"))}</code> · {len(mh_entries)} záznamů, od nejnovějšího)</h3>
+      <p class="muted">Při každém běhu generátoru nebo synchronizačního hooku (<code>test-assert-overview-sync</code>) se automaticky uloží snímek metrik a překreslí se trendové grafy.</p>
+      {('<table><thead><tr><th>Datum a čas</th><th>Spouštěč</th><th>Commit</th><th class="num">Testy (Δ)</th><th class="num">Asserty (Δ)</th><th class="num">Porušení</th><th class="num">Křehké lok.</th><th class="num">Úspěšnost</th><th class="num">Vady</th></tr></thead><tbody>' + trend_table_rows + '</tbody></table>') if trend_table_rows else '<div class="muted">Historie metrik je zatím prázdná.</div>'}
     </div>
 
     <div id="tab-stats" class="tab-panel">
@@ -3538,6 +3990,12 @@ def generate_report(
     if write_run_log:
         append_run_log_entry(resolved_log, inventory, trigger=trigger)
     inventory["run_log"] = read_last_run_log_entry(project_root, explicit_path=resolved_log)
+    inventory["metrics_history"] = update_metrics_history(
+        project_root,
+        inventory,
+        trigger=trigger,
+        record=True,
+    )
 
     html_content = render_html(inventory, refresh_seconds=refresh_seconds)
 
