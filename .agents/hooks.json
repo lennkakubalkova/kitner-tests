@@ -43,5 +43,15 @@
         "timeout": 15
       }
     ]
+  },
+  "agent-run-logger": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python -c \"import os,runpy; runpy.run_path('utils/agent_run_logger_hook.py' if os.path.exists('utils/agent_run_logger_hook.py') else '../utils/agent_run_logger_hook.py', run_name='__main__')\"",
+        "timeout": 10
+      }
+    ]
   }
 }
