@@ -67,3 +67,11 @@
 [09.12.2026 16:37:33] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
 [09.12.2026 16:37:45] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
 [09.12.2026 16:36:34] [agent] Zadání: "Doplň do AGENTS.md jasné pravidlo, kdy má hlavní agent delegovat kontrolu kvali…" | Co dělal: úpravy (2): .gitignore, AGENTS.md; příkazy (2): Verify reports/run.log is unignored while other reports remain ignored, Verify only reports/run.log is untracked inside reports/; čtení (2)
+[09.12.2026 16:39:00] [agent] Zadání: "Chcete tyto změny (včetně přidání reports/run.log do Gitu) rovnou commitnout a…" | Co dělal: příkazy (1): Commit and push AGENTS.md delegation rules and tracked reports/run.log
+[09.12.2026 16:39:00] [agent] Zadání: "Chcete tyto změny (včetně přidání reports/run.log do Gitu) rovnou commitnout a…" | Co dělal: příkazy (1): Commit and push AGENTS.md delegation rules and tracked reports/run.log
+[09.12.2026 16:40:48] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:40:55] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:41:16] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:41:30] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:41:56] [cli] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:39:55] [agent] Zadání: "Přidej do konfigurace hooků také ochranu samotného souboru s hooky, aby ji agen…" | Co dělal: úpravy (3): utils/guard_hooks_config_hook.py, utils/generate_tests_asserts_report.py, .agents/hooks.json; příkazy (1): Test ochrana-hooku guard and regenerate overview HTML; čtení (2)

@@ -14,6 +14,21 @@
       }
     ]
   },
+  "ochrana-hooku": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,runpy; runpy.run_path('utils/guard_hooks_config_hook.py' if os.path.exists('utils/guard_hooks_config_hook.py') else '../utils/guard_hooks_config_hook.py', run_name='__main__')\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "bug-report-dod": {
     "Stop": [
       {

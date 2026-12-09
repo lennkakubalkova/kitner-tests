@@ -1823,6 +1823,7 @@ def collect_agentic_layer(project_root: str) -> dict:
     """
     known_hook_purposes = {
         "ochrana-testu": "Blokuje agentovi přímý zápis a úpravy ve složce tests/ (PreToolUse -> deny), chrání integritu testů.",
+        "ochrana-hooku": "Blokuje agentovi úpravu, vypnutí či přepis samotného .agents/hooks.json a ochranných guard skriptů (PreToolUse -> deny).",
         "bug-report-dod": "Hlídá Definici hotovo reportu vad (Stop hook): nepustí agenta skončit bez aktuálního bug_report.html a důkazů pro každou vadu.",
         "test-assert-overview-sync": "Při úpravách souborů a na konci běhu automaticky přegeneruje přehled docs/tests_asserts_overview.html.",
         "agent-run-logger": "Při každém běhu agenta (Stop hook) stručně zapíše čas spuštění, zadání a souhrn akcí do reports/run.log.",
