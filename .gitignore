@@ -4,8 +4,9 @@ __pycache__/
 .pytest_cache/
 .env
 
-# Test reports & generated artifacts
-reports/
+# Test reports & generated artifacts (except versioned audit log reports/run.log)
+reports/*
+!reports/run.log
 *.html
 !docs/coverage_report.html
 !docs/**/*.html

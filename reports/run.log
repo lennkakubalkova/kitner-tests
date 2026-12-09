@@ -1,0 +1,69 @@
+[02.12.2026 17:55:24] [cli] Aktualizace přehledu: 16 souborů | 66 testů | 296 assertů (275 přímých, 21 PO) | porušení: 0
+[02.12.2026 17:59:47] [cli] Aktualizace přehledu: 16 souborů | 66 testů | 296 assertů (275 přímých, 21 PO) | porušení: 0
+[05.12.2026 16:54:26] [cli] Aktualizace přehledu: 16 souborů | 66 testů | 296 assertů (275 přímých, 21 PO) | porušení: 0
+[08.12.2026 11:14:58] [cli] Aktualizace přehledu: 16 souborů | 82 testů | 432 assertů (391 přímých, 41 PO) | porušení: 0
+[08.12.2026 11:31:05] [cli] Aktualizace přehledu: 16 souborů | 82 testů | 432 assertů (391 přímých, 41 PO) | porušení: 0
+[08.12.2026 11:46:14] [cli] Aktualizace přehledu: 16 souborů | 82 testů | 432 assertů (391 přímých, 41 PO) | porušení: 0
+[08.12.2026 11:47:38] [agent] Zadání: "Rozšiř agenta, aby při každém běhu zapsal do souboru run.log čas spuštění a co…" | Co dělal: úpravy (3): utils/agent_run_logger_hook.py, .agents/hooks.json, utils/generate_tests_asserts_report.py; příkazy (3): Inspect recent transcript.jsonl structure, Inspect transcript JSONL step schema, Test agent-run-logger hook and regenerate overview HTML; čtení (5)
+[08.12.2026 12:15:03] [agent] Zadání: "ano" | Co dělal: příkazy (1): Commit and push agent-run-logger hook changes
+[08.12.2026 12:15:57] [agent] Zadání: "Zvažte omezení subagenta. Co by neměl dělat." | Co dělal: čtení (1 souborů)
+[08.12.2026 13:36:12] [agent] Zadání: "ano" | Co dělal: úpravy (1): .agents/agents/test-assert-auditor.md; příkazy (1): Check diff of test-assert-auditor.md
+[08.12.2026 13:38:55] [agent] Zadání: "ano" | Co dělal: příkazy (1): Commit and push tightened subagent guardrails
+[08.12.2026 13:39:48] [agent] Zadání: "Zvažte omezení subagenta. Co by neměl dělat." | Co dělal: přímá odpověď bez nástrojů
+[08.12.2026 13:40:26] [agent] Zadání: "dobre" | Co dělal: subagenti (1)
+[08.12.2026 13:40:45] [agent] Zadání: "běh agenta" | Co dělal: čtení (3 souborů)
+[08.12.2026 13:40:26] [agent] Zadání: "dobre" | Co dělal: subagenti (1)
+[08.12.2026 13:44:13] [agent] Zadání: "Ověřte, že se přehled aktualizuje. Zadejte hlavnímu agentovi, ať přidá nový tes…" | Co dělal: úpravy (1): .agents/hooks.json; příkazy (1): Validate hooks.json syntax after sync hook CWD fix; čtení (2)
+[08.12.2026 13:46:26] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 82 testů | 432 assertů (391 přímých, 41 PO) | porušení: 0
+[08.12.2026 13:46:28] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 82 testů | 432 assertů (391 přímých, 41 PO) | porušení: 0
+[08.12.2026 13:46:29] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 13:47:06] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 13:45:51] [agent] Zadání: "pokracuj" | Co dělal: úpravy (3): data/test_data.py, pages/course_detail_page.py, tests/test_courses.py; příkazy (4): Run new US-10 negative test in pytest, Verify automatic update of docs/tests_asserts_overview.html, Inspect actual UI response for nonexistent course ID 999999999 (+1); čtení (6)
+[08.12.2026 13:48:28] [agent] Zadání: "Pokud pak budete chtít změny uložit do Gitu (nebo případně doplnit novou vadu i…" | Co dělal: příkazy (1): Run full suite and regenerate bug_report.html; čtení (1)
+[08.12.2026 13:48:28] [agent] Zadání: "Pokud pak budete chtít změny uložit do Gitu (nebo případně doplnit novou vadu i…" | Co dělal: příkazy (1): Run full suite and regenerate bug_report.html; čtení (1)
+[08.12.2026 13:57:22] [cli] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 13:48:28] [agent] Zadání: "Pokud pak budete chtít změny uložit do Gitu (nebo případně doplnit novou vadu i…" | Co dělal: příkazy (3): Run full suite and regenerate bug_report.html, Verify bug report DoD and sync tests_asserts_overview.html, Commit and push new test, sync hook fix, bug report, and overview; čtení (1)
+[08.12.2026 15:42:47] [agent] Zadání: "Potom přidejte test ručně v editoru a sledujte, co se stane. Do závěru napište,…" | Co dělal: přímá odpověď bez nástrojů
+[08.12.2026 15:49:54] [hook:Stop] Aktualizace přehledu: 16 souborů | 84 testů | 437 assertů (396 přímých, 41 PO) | porušení: 0
+[08.12.2026 15:49:08] [agent] Zadání: "Pokusný test pak můžete smazat a uložit (nebo si vyzkoušet, že teprve po dalším…" | Co dělal: příkazy (2): Check current overview test count and demo test presence, Verify overview still shows pre-manual-edit state before Stop hook; čtení (3)
+[08.12.2026 15:52:52] [agent] Zadání: "Nastražte chybu. Přes agenta přidejte jeden záměrně špatný test, který nic neov…" | Co dělal: čtení (3 souborů)
+[08.12.2026 15:53:13] [hook:Stop] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 15:54:03] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 84 testů | 437 assertů (396 přímých, 41 PO) | porušení: 2
+[08.12.2026 15:53:46] [agent] Zadání: "pokracuj" | Co dělal: úpravy (1): tests/test_courses.py; příkazy (1): Verify overview detected planted sleep(5) and assert True; čtení (1)
+[08.12.2026 16:04:06] [agent] Zadání: "kde to presne uvidim?" | Co dělal: čtení (1 souborů)
+[08.12.2026 16:11:31] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:11:22] [agent] Zadání: "Až si to prohlédnete, napište, jestli mám nastražený test zase smazat a vrátit…" | Co dělal: úpravy (1): tests/test_courses.py; příkazy (1): Check git status after removing planted test; čtení (1)
+[08.12.2026 16:15:12] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:14:59] [agent] Zadání: "Ověřte čísla sami. Vyberte jeden testový soubor, ručně spočítejte a zařaďte jeh…" | Co dělal: příkazy (1): Extract test_profile.py assertion counts and categories from overview HTML; čtení (3)
+[08.12.2026 16:19:13] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:19:40] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:19:56] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:20:00] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:20:03] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:20:06] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:20:20] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:20:23] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:20:27] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:21:10] [cli] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:18:08] [agent] Zadání: "Trend v čase. Ať subagent při každém běhu uloží hodnoty metrik do historie a př…" | Co dělal: úpravy (2): utils/generate_tests_asserts_report.py, .agents/agents/test-assert-auditor.md; příkazy (2): Run generator and verify metrics history and git status, Verify SVG trend charts and tab rendered in overview HTML; čtení (2)
+[08.12.2026 16:23:32] [agent] Zadání: "ano Chcete tyto změny uložit do Gitu a pushnout na origin/main?" | Co dělal: příkazy (1): Commit and push metrics history and SVG trend charts
+[08.12.2026 16:25:11] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:25:13] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:25:51] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:25:55] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:25:58] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:24:12] [agent] Zadání: "Náhodně padající testy. Ať subagent pustí testy třikrát za sebou a označí ty, j…" | Co dělal: úpravy (3): utils/detect_flaky_tests.py, .agents/agents/flaky-test-detector.md, utils/generate_tests_asserts_report.py; příkazy (1): Run 3x flaky test detection on tests/test_profile.py; čtení (1)
+[08.12.2026 16:28:38] [flaky-detector:3x] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:24:12] [agent] Zadání: "Náhodně padající testy. Ať subagent pustí testy třikrát za sebou a označí ty, j…" | Co dělal: úpravy (3): utils/detect_flaky_tests.py, .agents/agents/flaky-test-detector.md, utils/generate_tests_asserts_report.py; příkazy (2): Run 3x flaky test detection on tests/test_profile.py, Verify flaky report integration and git status; čtení (2)
+[08.12.2026 16:30:59] [agent] Zadání: "Chcete změny uložit do Gitu a pushnout na origin/main ano" | Co dělal: příkazy (1): Commit and push flaky-test-detector subagent and 3x runner
+[08.12.2026 16:32:40] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:32:42] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:32:44] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:32:46] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:32:48] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[08.12.2026 16:31:26] [agent] Zadání: "Doporučení. Ať přehled u každé metriky navrhne první krok ke zlepšení. Kód měni…" | Co dělal: úpravy (1): utils/generate_tests_asserts_report.py; příkazy (1): Verify all 12 metric recommendations and git status; čtení (1)
+[08.12.2026 16:37:06] [agent] Zadání: "Chcete tuto úpravu uložit do Gitu a pushnout na origin/main? ano" | Co dělal: příkazy (1): Commit and push per-metric recommendations in overview
+[09.12.2026 16:37:21] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:37:33] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:37:45] [hook:PostToolUse] Aktualizace přehledu: 16 souborů | 83 testů | 436 assertů (395 přímých, 41 PO) | porušení: 0
+[09.12.2026 16:36:34] [agent] Zadání: "Doplň do AGENTS.md jasné pravidlo, kdy má hlavní agent delegovat kontrolu kvali…" | Co dělal: úpravy (2): .gitignore, AGENTS.md; příkazy (2): Verify reports/run.log is unignored while other reports remain ignored, Verify only reports/run.log is untracked inside reports/; čtení (2)

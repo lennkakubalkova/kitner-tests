@@ -35,7 +35,7 @@ Projekt je striktně rozdělen do 5 vrstev. Všechny nově vytvářené soubory 
 V kořenovém adresáři se smí nacházet **pouze globální konfigurační a projektové soubory**:
 * `pytest.ini`, `pyproject.toml`, `.gitignore`, `README.md`, `AGENTS.md`, `lokatory.md`, `kontroly_asserty.md`.
 * **Žádné skripty, testy, data ani vygenerované reporty se nesmí nacházet volně v kořeni projektu.**
-* Vygenerované HTML reporty a artefakty testů se ukládají výhradně do složky `reports/` a jsou ignorovány v Gitu.
+* Vygenerované HTML reporty a artefakty testů se ukládají výhradně do složky `reports/` a jsou ignorovány v Gitu — s výjimkou souboru `reports/run.log`, který je v Gitu verzovaný jako auditní log běhů agenta a aktualizací přehledu.
 
 ---
 
@@ -78,3 +78,23 @@ Projekt využívá Python 3.13, `pytest` a `playwright`.
   ```bash
   pytest --html=reports/report.html --self-contained-html
   ```
+
+---
+
+## 4. Delegace na specializované subagenty
+
+Hlavní agent zachovává **oddělení rolí** — změny v kódu provádí sám (při respektování ochranných hooků v `.agents/hooks.json`), ale nezávislou kontrolu kvality a detekci nestabilních testů deleguje na specializované subagenty:
+
+1. **`test-assert-auditor` (`.agents/agents/test-assert-auditor.md`) — statický audit kvality testů**
+   * **Kdy jej hlavní agent MUSÍ vyvolat:**
+     * po přidání nebo úpravě testů v `tests/` či Page Objectů v `pages/` (nezávislá revize kvality),
+     * při požadavku na kontrolu assertů, lokátorů, fixních čekání nebo dodržení `AGENTS.md`,
+     * při ověření souladu zdrojového kódu s `docs/tests_asserts_overview.html` a historií v `docs/metrics_history.json`.
+   * **Oprávnění a omezení:** striktně read-only (`tools: [read_file]`), vrací pouze ověřitelné nálezy s `soubor:řádek` a názvem testu/metody; nesmí nic upravovat ani spouštět příkazy.
+
+2. **`flaky-test-detector` (`.agents/agents/flaky-test-detector.md`) — detekce náhodně padajících (flaky) testů**
+   * **Kdy jej hlavní agent MUSÍ vyvolat:**
+     * při podezření na nestabilní (náhodně padající) test nebo rozdílný výsledek mezi běhy,
+     * při potřebě odlišit deterministickou chybu aplikace (`F / F / F`) od flaky testu (`P / F / P`),
+     * při požadavku na opakované ověření stability sady nebo konkrétního testovacího souboru **3× za sebou**.
+   * **Oprávnění a omezení:** má pouze `tools: [read_file, run_command]` (bez zápisu do kódu), spouští výhradně `utils/detect_flaky_tests.py` (výstup do `docs/flaky_report.json`), nesmí upravovat testy, vypínat hooky, přepisovat `reports/junit_temp_report.xml` ani oslabovat aserce.
